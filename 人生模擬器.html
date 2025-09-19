@@ -1,0 +1,2919 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>人生模擬器 - 擴展版</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background: linear-gradient(to bottom, #e0f2fe, #a5f3fc); 
+            color: #0c4a6e; 
+            background-attachment: fixed; 
+        }
+        .btn {
+            @apply px-6 py-3 bg-sky-600 text-white rounded-lg shadow-md hover:bg-sky-700 transition-all duration-150 ease-in-out focus:outline-none focus:ring-2 focus:ring-sky-500 focus:ring-opacity-75 disabled:opacity-50 disabled:cursor-not-allowed font-medium;
+        }
+        .btn-secondary {
+            @apply px-6 py-3 bg-cyan-500 text-white rounded-lg shadow-md hover:bg-cyan-600 transition-all duration-150 ease-in-out focus:outline-none focus:ring-2 focus:ring-cyan-400 focus:ring-opacity-75 disabled:opacity-50 disabled:cursor-not-allowed font-medium;
+        }
+        .btn-expert { /* For Gemini-powered buttons */
+            @apply px-6 py-3 bg-teal-600 text-white rounded-lg shadow-md hover:bg-teal-700 transition-all duration-150 ease-in-out focus:outline-none focus:ring-2 focus:ring-teal-500 focus:ring-opacity-75 disabled:opacity-50 disabled:cursor-not-allowed font-medium;
+        }
+        .btn-memoir {
+             @apply px-6 py-3 bg-indigo-600 text-white rounded-lg shadow-md hover:bg-indigo-700 transition-all duration-150 ease-in-out focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-opacity-75 disabled:opacity-50 disabled:cursor-not-allowed font-medium;
+        }
+        .btn-suggestion { 
+            @apply mt-2 mb-1 w-full text-left px-4 py-2 bg-emerald-500 text-white rounded-md hover:bg-emerald-600 transition-colors font-medium;
+        }
+        .btn-choice {
+            @apply mt-2 w-full px-4 py-2 bg-amber-500 text-white rounded-md hover:bg-amber-600 transition-colors;
+        }
+        .card { 
+            @apply bg-white/90 backdrop-blur-sm p-6 rounded-xl shadow-xl border border-slate-200;
+        }
+        .event-log-container {
+            @apply bg-white/90 backdrop-blur-sm rounded-xl shadow-xl border border-slate-200 overflow-hidden h-72; 
+        }
+        .event-log-header {
+            @apply p-4 cursor-pointer flex justify-between items-center bg-slate-50/80 hover:bg-slate-100/90 transition-colors; 
+        }
+        .event-log-content { 
+            @apply p-4 border-t border-slate-200 text-sm;
+        }
+        .log-content-expanded {
+            height: calc(18rem - 3.75rem); 
+            overflow-y: auto;
+            transition: height 0.3s ease-in-out;
+        }
+        .log-content-collapsed {
+            height: 5rem; 
+            overflow-y: hidden; 
+            transition: height 0.3s ease-in-out;
+        }
+        .attribute-bar-container {
+            @apply w-full bg-slate-200 rounded-full h-6 overflow-hidden shadow-inner;
+        }
+        .attribute-bar {
+            @apply h-6 rounded-full text-xs font-medium text-white text-center p-1 leading-none transition-all duration-500 ease-out;
+        }
+        .modal {
+            @apply fixed inset-0 bg-black bg-opacity-75 backdrop-blur-sm overflow-y-auto h-full w-full flex justify-center items-center z-50 p-4;
+        }
+        .modal-content, .modal-content-suggestions, .modal-content-choice { 
+            @apply bg-white p-6 sm:p-8 rounded-lg shadow-2xl text-center max-w-md mx-auto;
+        }
+        .modal-content-suggestions, .modal-content-choice { 
+             @apply text-left max-w-lg; 
+        }
+        #loadingIndicator .modal-content {
+             @apply bg-transparent shadow-none;
+        }
+        .rotate-180 { transform: rotate(180deg); }
+        .transition-transform { transition: transform 0.3s ease-in-out; }
+
+        #startMenu { 
+            @apply w-full max-w-2xl mx-auto p-6 space-y-6 card;
+        }
+        .selection-group label {
+            @apply block mb-2 text-lg font-medium text-sky-700 flex items-center; 
+        }
+        .selection-group label img {
+            @apply w-6 h-6 mr-2; 
+        }
+        .selection-group select { 
+             @apply w-full p-3 border border-slate-300 rounded-lg shadow-sm focus:ring-2 focus:ring-sky-500 focus:border-sky-500 transition-all bg-white;
+        }
+        .talent-description, .family-description {
+            @apply text-sm text-slate-600 mt-1;
+        }
+        input[type="range"].trait-slider {
+            @apply w-full h-3 bg-slate-200 rounded-lg appearance-none cursor-pointer;
+        }
+        input[type="range"].trait-slider::-webkit-slider-thumb {
+            @apply w-6 h-6 bg-white border-2 rounded-full shadow-md appearance-none cursor-pointer;
+        }
+        input[type="range"].trait-slider.intel::-webkit-slider-thumb { @apply border-sky-500 accent-sky-500; }
+        input[type="range"].trait-slider.appear::-webkit-slider-thumb { @apply border-pink-500 accent-pink-500; }
+        input[type="range"].trait-slider.luck::-webkit-slider-thumb { @apply border-amber-500 accent-amber-500; } 
+        
+        input[type="range"].trait-slider.intel { @apply accent-sky-500; }
+        input[type="range"].trait-slider.appear { @apply accent-pink-500; }
+        input[type="range"].trait-slider.luck { @apply accent-amber-500; } 
+        
+        .modal-image {
+            @apply w-full max-h-48 object-contain rounded-md mb-4 shadow-md;
+        }
+        #memoirModal .modal-content {
+            @apply max-w-4xl text-left;
+        }
+
+    </style>
+</head>
+<body class="flex flex-col items-center justify-center min-h-screen p-4">
+    
+    <div id="startMenu"> 
+        <h1 class="text-4xl font-bold text-sky-700 text-center mb-6">人生模擬器 - 角色創建</h1>
+        
+        <div class="selection-group">
+            <label for="talentSelect">
+                <img src="https://placehold.co/32x32/7dd3fc/0c4a6e?text=🌟" alt="天賦圖示" class="inline-block" onerror="this.src='https://placehold.co/32x32/CCCCCC/333333?text=T'">
+                選擇你的天賦：
+            </label>
+            <select id="talentSelect" class="selection-group select"></select>
+            <p id="talentDescriptionDisplay" class="text-sm text-slate-600 mt-2 ml-1"></p>
+        </div>
+
+        <div class="selection-group">
+            <label for="familyBgSelect">
+                <img src="https://placehold.co/32x32/67e8f9/0c4a6e?text=🏠" alt="家境圖示" class="inline-block" onerror="this.src='https://placehold.co/32x32/CCCCCC/333333?text=F'">
+                選擇你的家境：
+            </label>
+            <select id="familyBgSelect" class="selection-group select"></select>
+            <p id="familyBgDescriptionDisplay" class="text-sm text-slate-600 mt-2 ml-1"></p>
+        </div>
+
+        <div class="selection-group">
+            <label for="intelligenceSlider" class="flex justify-between items-center">
+                <span>初始智力：</span>
+                <span id="intelligenceValueDisplay" class="font-bold text-sky-600 text-xl">50</span>
+            </label>
+            <input type="range" id="intelligenceSlider" min="20" max="80" step="5" value="50" class="trait-slider intel">
+        </div>
+
+        <div class="selection-group">
+            <label for="appearanceSlider" class="flex justify-between items-center">
+                <span>初始顏值：</span>
+                <span id="appearanceValueDisplay" class="font-bold text-pink-600 text-xl">50</span>
+            </label>
+            <input type="range" id="appearanceSlider" min="20" max="80" step="5" value="50" class="trait-slider appear">
+        </div>
+
+        <div class="selection-group"> 
+            <label for="luckSlider" class="flex justify-between items-center">
+                <span>初始運氣：</span>
+                <span id="luckValueDisplay" class="font-bold text-amber-600 text-xl">50</span>
+            </label>
+            <input type="range" id="luckSlider" min="10" max="90" step="5" value="50" class="trait-slider luck">
+        </div>
+
+        <p class="text-sm text-slate-500 text-center mt-4">天賦、家境和特質將影響你的人生開局和過程中的某些事件。</p>
+        
+        <!-- Developer Mode Section (Initially Hidden) -->
+        <div id="developerSettings" class="hidden mt-6 p-4 border-t-2 border-dashed border-sky-300 space-y-4">
+            <h3 class="text-xl font-bold text-teal-600 text-center">👨‍💻 開發者模式</h3>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
+                
+                <!-- Column 1: Core Stats -->
+                <div class="space-y-3 p-3 bg-slate-50 rounded-lg border">
+                    <h4 class="font-semibold text-teal-700 border-b pb-1">核心屬性</h4>
+                    <div class="selection-group">
+                        <label for="devMoneyInput" class="text-base">初始金錢：</label>
+                        <input type="number" id="devMoneyInput" value="10000" class="w-full p-2 mt-1 border border-slate-300 rounded-lg shadow-sm focus:ring-2 focus:ring-teal-500">
+                    </div>
+                    <div class="selection-group">
+                        <label for="devAgeInput" class="text-base">初始年齡：</label>
+                        <input type="number" id="devAgeInput" value="0" min="0" max="99" class="w-full p-2 mt-1 border border-slate-300 rounded-lg shadow-sm focus:ring-2 focus:ring-teal-500">
+                    </div>
+                    <div class="selection-group">
+                        <label for="devEducationSelect" class="text-base">初始學歷：</label>
+                        <select id="devEducationSelect" class="w-full p-2 mt-1 border border-slate-300 rounded-lg shadow-sm focus:ring-2 focus:ring-teal-500 bg-white"></select>
+                    </div>
+                    <div class="selection-group">
+                        <label for="devHealthInput" class="text-base">初始健康：</label>
+                        <input type="number" id="devHealthInput" value="100" min="1" max="100" class="w-full p-2 mt-1 border border-slate-300 rounded-lg shadow-sm focus:ring-2 focus:ring-teal-500">
+                    </div>
+                    <div class="selection-group">
+                        <label for="devHappinessInput" class="text-base">初始快樂：</label>
+                        <input type="number" id="devHappinessInput" value="80" min="0" max="100" class="w-full p-2 mt-1 border border-slate-300 rounded-lg shadow-sm focus:ring-2 focus:ring-teal-500">
+                    </div>
+                    <div class="selection-group">
+                        <label for="devSocialInput" class="text-base">初始社交：</label>
+                        <input type="number" id="devSocialInput" value="50" min="0" max="100" class="w-full p-2 mt-1 border border-slate-300 rounded-lg shadow-sm focus:ring-2 focus:ring-teal-500">
+                    </div>
+                </div>
+
+                <!-- Column 2: Event Probabilities -->
+                <div class="space-y-3 p-3 bg-slate-50 rounded-lg border">
+                    <h4 class="font-semibold text-teal-700 border-b pb-1">機率調整 (輸入小數)</h4>
+                     <div class="selection-group">
+                        <label for="devFatalAccidentChance" class="text-base">意外死亡率修正：</label>
+                        <input type="number" id="devFatalAccidentChance" value="0" step="0.001" class="w-full p-2 mt-1 border border-slate-300 rounded-lg shadow-sm focus:ring-2 focus:ring-teal-500">
+                        <p class="text-xs text-slate-500 mt-1">增加或減少基礎機率 (例: 0.1 = +10%)</p>
+                    </div>
+                    <div class="selection-group">
+                        <label for="devCancerChance" class="text-base">癌症發生率修正：</label>
+                        <input type="number" id="devCancerChance" value="0" step="0.001" class="w-full p-2 mt-1 border border-slate-300 rounded-lg shadow-sm focus:ring-2 focus:ring-teal-500">
+                         <p class="text-xs text-slate-500 mt-1">增加或減少基礎機率 (例: -0.01 = -1%)</p>
+                    </div>
+                    <div class="selection-group">
+                        <label for="devPromotionChance" class="text-base">晉升機率修正：</label>
+                        <input type="number" id="devPromotionChance" value="0" step="0.01" class="w-full p-2 mt-1 border border-slate-300 rounded-lg shadow-sm focus:ring-2 focus:ring-teal-500">
+                         <p class="text-xs text-slate-500 mt-1">增加或減少基礎機率 (例: 0.2 = +20%)</p>
+                    </div>
+                     <div class="selection-group">
+                        <label for="devInvestmentChance" class="text-base">投資成功率修正：</label>
+                        <input type="number" id="devInvestmentChance" value="0" step="0.01" class="w-full p-2 mt-1 border border-slate-300 rounded-lg shadow-sm focus:ring-2 focus:ring-teal-500">
+                         <p class="text-xs text-slate-500 mt-1">增加或減少基礎機率 (例: 0.25 = +25%)</p>
+                    </div>
+                </div>
+
+                <!-- God Mode Toggle -->
+                <div class="selection-group md:col-span-2 mt-2">
+                    <label for="devGodModeToggle" class="flex items-center space-x-3 cursor-pointer p-3 bg-teal-100/50 rounded-lg border border-teal-200">
+                        <input type="checkbox" id="devGodModeToggle" class="h-5 w-5 rounded border-gray-300 text-teal-600 focus:ring-teal-500">
+                        <span>開啟上帝模式 (屬性不輕易下降)</span>
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        <button id="startGameButton" class="btn w-full mt-6 text-xl">開啟人生旅程</button>
+
+        <!-- Developer Mode Trigger -->
+        <div id="devModeTrigger" class="text-xs text-slate-400 text-right mt-2 cursor-pointer hover:text-sky-600 transition-colors">
+            v1.4.0
+        </div>
+    </div>
+
+    <div id="mainGameContainer" class="hidden w-full max-w-3xl mx-auto">
+        <header class="mb-8 text-center">
+            <h1 class="text-5xl font-bold text-sky-700">人生模擬器</h1>
+            <p class="text-lg text-sky-500 mt-2">體驗一段充滿未知的人生旅程！</p> 
+        </header>
+
+        <div id="gameArea" class="space-y-6">
+            <div class="card">
+                <h2 class="text-2xl font-semibold mb-3 text-sky-600">基本屬性</h2>
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-x-6 gap-y-3"> 
+                    <p><strong>年齡：</strong><span id="age">0</span> 歲</p>
+                    <p><strong>學歷：</strong><span id="education">無</span></p>
+                    <p><strong>職業：</strong><span id="occupation">無</span></p>
+                    <p><strong>金錢：</strong>$<span id="money">0</span></p>
+                    <p><strong>初始智力：</strong><span id="initialIntelligenceDisplay"></span></p>
+                    <p><strong>初始顏值：</strong><span id="initialAppearanceDisplay"></span></p>
+                    <p><strong>初始運氣：</strong><span id="initialLuckDisplay"></span></p> 
+                    <p><strong>家境：</strong><span id="initialFamilyBgDisplay"></span></p>
+                    <p id="militaryRankRow" class="hidden"><strong>軍階：</strong><span id="militaryRank"></span></p>
+                </div>
+                 <div class="mt-4 space-y-3">
+                    <div>
+                        <p class="mb-1 flex justify-between"><span><strong>健康：</strong><span id="healthValue">100</span> / 100</span> <span id="healthModifierText" class="text-xs"></span></p>
+                        <div class="attribute-bar-container"><div id="healthBar" class="attribute-bar bg-red-500" style="width: 100%;"></div></div>
+                    </div>
+                    <div>
+                        <p class="mb-1 flex justify-between"><span><strong>快樂：</strong><span id="happinessValue">50</span> / 100</span> <span id="happinessModifierText" class="text-xs"></span></p>
+                        <div class="attribute-bar-container"><div id="happinessBar" class="attribute-bar bg-yellow-400" style="width: 50%;"></div></div>
+                    </div>
+                    <div> <p class="mb-1"><strong>社交：</strong><span id="socialValue">50</span> / 100</p>
+                        <div class="attribute-bar-container">
+                            <div id="socialBar" class="attribute-bar bg-purple-500" style="width: 50%;"></div>
+                        </div>
+                    </div>
+                 </div>
+            </div>
+
+            <div class="event-log-container"> 
+                <div id="eventLogHeader" class="event-log-header">
+                    <h2 class="text-2xl font-semibold text-sky-600">事件日誌</h2>
+                    <svg id="eventLogToggleIcon" class="w-6 h-6 text-sky-600 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                </div>
+                <div id="eventLog" class="event-log-content"> 
+                    <p>歡迎來到人生模擬器！點擊下方的按鈕開始你的人生。</p>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2 class="text-2xl font-semibold mb-4 text-sky-600 text-center">選擇你的行動</h2>
+                <div id="actions" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+                </div>
+            </div>
+        </div>
+
+        <div id="gameOverScreen" class="hidden text-center card">
+            <h2 id="gameOverTitle" class="text-4xl font-bold text-red-600 mb-4">遊戲結束</h2>
+            <p id="gameOverMessage" class="text-xl mb-6"></p>
+            <div class="flex justify-center space-x-4">
+                <button id="restartButton" class="btn">重新開始</button>
+                <button id="generateMemoirButton" class="btn-memoir">生成AI人生回憶錄 ✨</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="messageModal" class="modal hidden">
+        <div id="modalContentContainer" class="modal-content"> 
+            <h3 id="modalTitle" class="text-2xl font-bold mb-4 text-sky-700">提示</h3>
+            <img id="modalImage" src="" alt="事件圖片" class="modal-image hidden" onerror="this.style.display='none'"> 
+            <div id="modalMessageArea" class="text-lg mb-6 whitespace-pre-wrap text-left"></div>
+            <div id="modalButtonsArea" class="mt-6 flex flex-col sm:flex-row justify-end space-y-2 sm:space-y-0 sm:space-x-3">
+            </div>
+        </div>
+    </div>
+    
+    <div id="memoirModal" class="modal hidden">
+        <div class="modal-content">
+            <h3 class="text-3xl font-bold mb-4 text-indigo-700">📖 我的人生回憶錄</h3>
+            <div id="memoirDisplayArea" class="grid md:grid-cols-5 gap-6 max-h-[70vh] overflow-y-auto p-4 bg-slate-50/80 rounded-lg border">
+                <!-- Left Column: Story -->
+                <div id="memoirStory" class="md:col-span-3 whitespace-pre-wrap leading-relaxed text-slate-800 pr-4 md:border-r border-slate-200">
+                     <h4 class="text-xl font-semibold mb-3 text-indigo-600 border-b pb-2">我的故事</h4>
+                     <p class="text-slate-500 italic">正在為您的人生撰寫回憶錄...</p>
+                </div>
+                <!-- Right Column: Stats & Milestones -->
+                <div id="memoirStats" class="md:col-span-2 space-y-4">
+                     <h4 class="text-xl font-semibold mb-2 text-indigo-600 border-b pb-2">人生總覽</h4>
+                     <div id="memoirOverview" class="text-sm space-y-1"></div>
+                     <h4 class="text-xl font-semibold mb-2 pt-4 text-indigo-600 border-b pb-2">大事記</h4>
+                     <ul id="memoirMilestones" class="list-none pl-1 text-xs space-y-2 text-slate-600 max-h-60 overflow-y-auto"></ul>
+                </div>
+            </div>
+            <button id="closeMemoirButton" class="btn mt-6">關閉</button>
+        </div>
+    </div>
+
+    <div id="devPasswordModal" class="modal hidden">
+        <div class="modal-content">
+            <h3 class="text-2xl font-bold mb-4 text-teal-700">開發者模式</h3>
+            <p class="mb-4">請輸入密碼以解鎖開發者設定：</p>
+            <input type="password" id="devPasswordInput" class="w-full p-2 border border-slate-300 rounded-lg shadow-sm focus:ring-2 focus:ring-teal-500">
+            <p id="devPasswordError" class="text-red-500 text-sm mt-2 h-4"></p>
+            <div class="mt-4 flex justify-end space-x-3">
+                 <button id="cancelDevModeButton" class="btn-secondary">取消</button>
+                 <button id="submitDevPasswordButton" class="btn-expert">確認</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="loadingIndicator" class="modal hidden">
+        <div class="modal-content">
+            <p id="loadingMessage" class="text-xl">✨ 系統演算中，請稍候...</p> 
+            <svg class="animate-spin h-10 w-10 text-sky-400 mx-auto mt-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+            </svg>
+        </div>
+    </div>
+    
+    <script type="module">
+        // Game state variables
+        let age = 0; let health = 100; let happiness = 50; let money = 0;
+        let educationLevel = 0; let occupation = null;
+        let intelligence = 50; 
+        let appearance = 50;   
+        let luck = 50; 
+        let social = 50; 
+        let selectedTalent = null; 
+        let selectedFamilyBg = null; 
+        let gameOver = false; let gamePaused = false;
+        let lastMajorRandomEventType = null; 
+        let consecutiveRestCount = 0; 
+        let hasCancer = false; 
+        let cancerTreatmentCost = 50000; 
+        let cancerYearsLeft = 0; 
+        let careerSuccessFactor = 0;
+        let thiefEncountered = false; 
+        let yearsInCurrentJob = 0;
+        let currentBusinessVenture = null; 
+        let lowHappinessStreak = 0; 
+        let inheritedFamilyBusiness = false; 
+        let inMilitaryService = false; 
+        let militaryServiceYearsLeft = 0; 
+        let hasEvadedService = false; 
+        let attemptedEvasion = false; 
+        let lifeMilestones = []; // To track major life events for memoir
+        let yearsLeftInTerm = 0; // NEW: For political career term tracking
+        let developerModeActive = false;
+        let godModeActive = false;
+        let militaryRank = 0;
+        let promotionPoints = 0;
+        let militarySpecialty = null;
+        let devOverrides = {
+            fatalAccidentChance: 0,
+            cancerChance: 0,
+            promotionChance: 0,
+            investmentChance: 0
+        };
+
+        const MAX_STAT_VALUE = 100; 
+        const CONSCRIPTION_AGE = 19; 
+        const MILITARY_SERVICE_DURATION = 1; 
+        const EVASION_COST = 30000; 
+
+        // DOM Elements
+        const startMenuEl = document.getElementById('startMenu');
+        const mainGameContainerEl = document.getElementById('mainGameContainer');
+        const talentSelectEl = document.getElementById('talentSelect'); 
+        const familyBgSelectEl = document.getElementById('familyBgSelect'); 
+        const talentDescriptionDisplayEl = document.getElementById('talentDescriptionDisplay');
+        const familyBgDescriptionDisplayEl = document.getElementById('familyBgDescriptionDisplay');
+        
+        const intelligenceSliderEl = document.getElementById('intelligenceSlider');
+        const intelligenceValueDisplayEl = document.getElementById('intelligenceValueDisplay');
+        const appearanceSliderEl = document.getElementById('appearanceSlider');
+        const appearanceValueDisplayEl = document.getElementById('appearanceValueDisplay');
+        const luckSliderEl = document.getElementById('luckSlider'); 
+        const luckValueDisplayEl = document.getElementById('luckValueDisplay'); 
+        
+        const startGameButtonEl = document.getElementById('startGameButton');
+
+        const ageEl = document.getElementById('age');
+        const healthBarEl = document.getElementById('healthBar'); const healthValueEl = document.getElementById('healthValue');
+        const happinessBarEl = document.getElementById('happinessBar'); const happinessValueEl = document.getElementById('happinessValue');
+        const socialBarEl = document.getElementById('socialBar'); const socialValueEl = document.getElementById('socialValue'); 
+
+        const initialIntelligenceDisplayEl = document.getElementById('initialIntelligenceDisplay');
+        const initialAppearanceDisplayEl = document.getElementById('initialAppearanceDisplay');
+        const initialLuckDisplayEl = document.getElementById('initialLuckDisplay'); 
+        const initialFamilyBgDisplayEl = document.getElementById('initialFamilyBgDisplay');
+
+        const healthModifierTextEl = document.getElementById('healthModifierText');
+        const happinessModifierTextEl = document.getElementById('happinessModifierText');
+
+        const moneyEl = document.getElementById('money'); 
+        const educationEl = document.getElementById('education'); const occupationEl = document.getElementById('occupation');
+        
+        const eventLogHeaderEl = document.getElementById('eventLogHeader');
+        const eventLogEl = document.getElementById('eventLog'); 
+        const eventLogToggleIconEl = document.getElementById('eventLogToggleIcon');
+
+        const actionsEl = document.getElementById('actions');
+        const gameOverScreenEl = document.getElementById('gameOverScreen');
+        const gameOverTitleEl = document.getElementById('gameOverTitle'); const gameOverMessageEl = document.getElementById('gameOverMessage');
+        const restartButtonEl = document.getElementById('restartButton');
+        const generateMemoirButtonEl = document.getElementById('generateMemoirButton');
+
+        const messageModalEl = document.getElementById('messageModal');
+        const modalContentContainerEl = document.getElementById('modalContentContainer');
+        const modalTitleEl = document.getElementById('modalTitle');
+        const modalImageEl = document.getElementById('modalImage'); 
+        const modalMessageAreaEl = document.getElementById('modalMessageArea');
+        const modalButtonsAreaEl = document.getElementById('modalButtonsArea');
+        
+        const loadingIndicatorEl = document.getElementById('loadingIndicator');
+        const loadingMessageEl = document.getElementById('loadingMessage');
+        let modalResolve = null; 
+
+        // Developer Mode Elements
+        const devModeTriggerEl = document.getElementById('devModeTrigger');
+        const devPasswordModalEl = document.getElementById('devPasswordModal');
+        const devPasswordInputEl = document.getElementById('devPasswordInput');
+        const devPasswordErrorEl = document.getElementById('devPasswordError');
+        const cancelDevModeButtonEl = document.getElementById('cancelDevModeButton');
+        const submitDevPasswordButtonEl = document.getElementById('submitDevPasswordButton');
+        const developerSettingsEl = document.getElementById('developerSettings');
+        const devMoneyInputEl = document.getElementById('devMoneyInput');
+        const devGodModeToggleEl = document.getElementById('devGodModeToggle');
+        const devAgeInputEl = document.getElementById('devAgeInput');
+        const devHealthInputEl = document.getElementById('devHealthInput');
+        const devHappinessInputEl = document.getElementById('devHappinessInput');
+        const devSocialInputEl = document.getElementById('devSocialInput');
+        const devEducationSelectEl = document.getElementById('devEducationSelect');
+        const devFatalAccidentChanceEl = document.getElementById('devFatalAccidentChance');
+        const devCancerChanceEl = document.getElementById('devCancerChance');
+        const devPromotionChanceEl = document.getElementById('devPromotionChance');
+        const devInvestmentChanceEl = document.getElementById('devInvestmentChance');
+
+        // Memoir Modal Elements
+        const memoirModalEl = document.getElementById('memoirModal');
+        const closeMemoirButtonEl = document.getElementById('closeMemoirButton');
+        const memoirStoryEl = document.getElementById('memoirStory');
+        const memoirOverviewEl = document.getElementById('memoirOverview');
+        const memoirMilestonesEl = document.getElementById('memoirMilestones');
+        const militaryRankRowEl = document.getElementById('militaryRankRow');
+        const militaryRankEl = document.getElementById('militaryRank');
+
+        // Game Constants 
+        const EDUCATION_STAGES = ["無", "小學畢業", "中學畢業", "高中畢業", "專科畢業", "大學畢業", "碩士畢業", "博士畢業"]; 
+        const OCCUPATIONS = {
+            UNEMPLOYED: "待業", STUDENT: "學生", RETIRED: "退休",
+            CONSCRIPT_SOLDIER: "義務役士兵", 
+            PROFESSIONAL_SOLDIER: "志願役士兵",
+            SERVICE_ENTRY: "餐飲服務員", RETAIL_STAFF: "零售店員", 
+            TECH_TRAINEE: "技術學徒", CONTENT_CREATOR: "內容創作者",
+            TECHNICIAN: "技師", DESIGNER: "設計師", CIVIL_SERVANT: "公務員", 
+            ENTRY_LEVEL: "初階職員", MID_LEVEL: "中階專員",   
+            HIGH_LEVEL: "高階經理",  PROFESSOR: "大學教授", 
+            ENTREPRENEUR_NOVICE: "初階創業者", 
+            ENTREPRENEUR_ESTABLISHED: "成功創業者", 
+            FAMILY_BUSINESS_HEIR: "家族企業繼承人", 
+            ENGINEER_JUNIOR: "初級工程師", 
+            ENGINEER_SENIOR: "資深工程師", 
+            ATHLETE_AMATEUR: "業餘運動員", 
+            ATHLETE_PROFESSIONAL: "職業運動員", 
+            ARTIST_ASPIRING: "新進藝術家", 
+            ARTIST_FAMOUS: "知名藝術家", 
+            FARMER_SMALL: "小農", 
+            FARMER_LARGE_SCALE: "大規模農場主", 
+            TEACHER: "教師", 
+            HEAD_TEACHER: "主任教師", 
+            PRINCIPAL: "校長",
+            // NEW: Politician path (Expanded)
+            CITY_REPRESENTATIVE: "市民代表",
+            LOCAL_COUNCILLOR: "地方議員",
+            MAYOR: "市長",
+            LEGISLATOR: "立法委員",
+            MINISTER: "內閣部長",
+            PREMIER: "行政院長",
+            PRESIDENT: "總統",
+        };
+        const AI_CAREER_TO_GAME_OCCUPATION = { 
+            "SERVICE_ENTRY": OCCUPATIONS.SERVICE_ENTRY, "RETAIL_STAFF": OCCUPATIONS.RETAIL_STAFF,
+            "PROGRAMMING_SELF_STUDY": OCCUPATIONS.TECH_TRAINEE, 
+            "CONTENT_CREATOR_NOVICE": OCCUPATIONS.CONTENT_CREATOR,
+            "TECHNICIAN_APPRENTICE": OCCUPATIONS.TECHNICIAN, 
+            "JUNIOR_DESIGNER": OCCUPATIONS.DESIGNER, 
+            "GOVERNMENT_CLERK": OCCUPATIONS.CIVIL_SERVANT, 
+            "UNIVERSITY_LECTURER": OCCUPATIONS.PROFESSOR,
+            "ENTREPRENEUR_STARTUP": OCCUPATIONS.ENTREPRENEUR_NOVICE, 
+            "JUNIOR_ENGINEER": OCCUPATIONS.ENGINEER_JUNIOR,
+            "DEFAULT_ENTRY": OCCUPATIONS.ENTRY_LEVEL,
+            "DEFAULT_MID": OCCUPATIONS.MID_LEVEL,
+            "DEFAULT_HIGH": OCCUPATIONS.HIGH_LEVEL,
+        };
+        const TALENTS = [
+            { id: "academic_prodigy", name: "學霸", description: "初始智力+20，學習效果提升15%。", effect: { intelligence: 20, learningBoost: 0.15 } },
+            { id: "lucky_charm", name: "天生好運", description: "初始快樂+10，金錢+500，初始運氣+15。", effect: { happiness: 10, money: 500, luck: 15 } },
+            { id: "artistic_soul", name: "藝術氣息", description: "初始顏值+10，玩樂時快樂加成提升20%，初始社交+10。", effect: { appearance: 10, playBoost: 0.20, social: 10 } }, 
+            { id: "robust_physique", name: "健壯體魄", description: "初始健康+20，健康自然下降速度減緩20%。", effect: { health: 20, healthDecayReduction: 0.20 } },
+            { id: "born_leader", name: "天生領袖", description: "初始快樂+5, 顏值+5, 升遷機率略微提升，初始社交+15。", effect: { happiness:5, appearance: 5, promotionBoost: 0.05, social: 15 } },
+            { id: "social_butterfly", name: "社交達人", description: "初始社交+20，玩樂時社交提升效果增加30%。", effect: { social: 20, socialPlayBoost: 0.30 } },
+            { id: "business_prodigy", name: "經商奇才", description: "初始金錢+1000，創業成功率提升10%，工作時獲得額外獎金機率提升5%。", effect: { money: 1000, entrepreneurSuccessBoost: 0.10, workBonusChance: 0.05 } },
+            { id: "optimist", name: "樂天派", description: "初始快樂+25，負面事件對快樂值的影響降低15%。", effect: { happiness: 25, happinessResilience: 0.15 } }
+        ];
+        const FAMILY_BACKGROUNDS = [
+            { id: "poor", name: "清寒", description: "初始金錢極少，生活壓力較大，但可能更早懂事。", effect: { money: 50, happiness: -10, intelligence: 2, health: -5, social: -5, luck: -5, studyCostMultiplier: 1.15, stressFactor: 0.1 } }, 
+            { id: "average", name: "普通", description: "標準的開局，不好不壞。", effect: { money: 500, happiness: 0, intelligence: 0, health: 0, social: 0, luck: 0, studyCostMultiplier: 1.0, stressFactor: 0 } },
+            { id: "well_off", name: "小康", description: "初始金錢較多，生活資源相對豐富。", effect: { money: 5000, happiness: 10, intelligence: -2, health: 5, social: 5, luck: 5, studyCostMultiplier: 0.85, opportunityFactor: 0.05 } },
+            { id: "wealthy", name: "富裕", description: "含著金湯匙出生，擁有極佳的資源和人脈。", effect: { money: 20000, happiness: 15, appearance: 5, health: 10, social: 10, luck: 10, studyCostMultiplier: 0.7, opportunityFactor: 0.25 } } 
+        ];
+        const MILITARY_RANKS = ["二等兵", "一等兵", "下士", "中士", "上士"];
+
+        const POLITICAL_CAREER = [
+            OCCUPATIONS.CITY_REPRESENTATIVE, OCCUPATIONS.LOCAL_COUNCILLOR, OCCUPATIONS.MAYOR, 
+            OCCUPATIONS.LEGISLATOR, OCCUPATIONS.MINISTER, OCCUPATIONS.PREMIER, OCCUPATIONS.PRESIDENT
+        ];
+
+        const TERM_LIMITS = {
+            [OCCUPATIONS.CITY_REPRESENTATIVE]: 4,
+            [OCCUPATIONS.LOCAL_COUNCILLOR]: 4,
+            [OCCUPATIONS.MAYOR]: 4,
+            [OCCUPATIONS.LEGISLATOR]: 4,
+            [OCCUPATIONS.MINISTER]: 0, // Appointed, no fixed term
+            [OCCUPATIONS.PREMIER]: 0, // Appointed, no fixed term
+            [OCCUPATIONS.PRESIDENT]: 4,
+        };
+
+        // Schemas for Gemini API
+        const careerSuggestionsSchema = {
+            type: "OBJECT", properties: {
+                "introductory_text": { "type": "STRING" },
+                "career_suggestions": { type: "ARRAY", items: { type: "OBJECT", properties: { "id": { "type": "STRING" }, "name": { "type": "STRING" }, "description": { "type": "STRING" } }, required: ["id", "name", "description"] } }
+            }, required: ["introductory_text", "career_suggestions"]
+        };
+        const businessIdeasSchema = {
+            type: "OBJECT", properties: {
+                "introductory_text": { "type": "STRING" },
+                "business_ideas": { type: "ARRAY", items: { type: "OBJECT", properties: { "id": {"type": "STRING"}, "name": {"type": "STRING"}, "description": {"type": "STRING"}, "cost": {"type": "NUMBER"}, "success_chance_base": {"type": "NUMBER"}, "success_reward_multiplier": {"type": "NUMBER"}, "failure_penalty_multiplier": {"type": "NUMBER"} }, required: ["id", "name", "description", "cost", "success_chance_base", "success_reward_multiplier", "failure_penalty_multiplier"] } }
+            }, required: ["introductory_text", "business_ideas"]
+        };
+        const socialEncounterSchema = {
+            type: "OBJECT", properties: {
+                "event_description": { "type": "STRING" }, "happiness_change": {"type": "NUMBER"},
+                "health_change": {"type": "NUMBER"}, "money_change": {"type": "NUMBER"}, "social_change": {"type": "NUMBER"}
+            }, required: ["event_description", "happiness_change", "health_change", "money_change", "social_change"]
+        };
+         const lifePathsSchema = {
+            type: "OBJECT", properties: {
+                "introductory_text": { "type": "STRING" },
+                "life_paths": { type: "ARRAY", items: { type: "OBJECT", properties: { "id": {"type": "STRING"}, "name": {"type": "STRING"}, "description": {"type": "STRING"}, "cost": {"type": "NUMBER", "nullable": true}, "potential_positive": {"type": "STRING"}, "potential_negative": {"type": "STRING"} }, required: ["id", "name", "description", "potential_positive", "potential_negative"] } }
+            }, required: ["introductory_text", "life_paths"]
+        };
+        const newsEventSchema = { 
+            type: "OBJECT",
+            properties: {
+                "news_headline": { "type": "STRING" },
+                "news_summary": { "type": "STRING" },
+                "happiness_impact": { "type": "NUMBER" },
+                "money_impact": { "type": "NUMBER" },
+                "social_impact": { "type": "NUMBER" }
+            },
+            required: ["news_headline", "news_summary", "happiness_impact", "money_impact", "social_impact"]
+        };
+        // NEW: Schema for Political Events
+        const politicalEventSchema = {
+            type: "OBJECT",
+            properties: {
+                "event_title": { "type": "STRING" },
+                "event_description": { "type": "STRING" },
+                "is_choice_event": { "type": "BOOLEAN" },
+                "direct_effects": {
+                    type: "OBJECT",
+                    properties: {
+                        "happiness": { "type": "NUMBER" }, "health": { "type": "NUMBER" },
+                        "money": { "type": "NUMBER" }, "social": { "type": "NUMBER" }
+                    }
+                },
+                "choices": {
+                    type: "ARRAY",
+                    items: {
+                        type: "OBJECT",
+                        properties: {
+                            "text": { "type": "STRING" },
+                            "effects": {
+                                type: "OBJECT",
+                                properties: {
+                                    "happiness": { "type": "NUMBER" }, "health": { "type": "NUMBER" },
+                                    "money": { "type": "NUMBER" }, "social": { "type": "NUMBER" }
+                                }
+                            }
+                        },
+                        required: ["text", "effects"]
+                    }
+                }
+            },
+            required: ["event_title", "event_description", "is_choice_event"]
+        };
+
+
+        // --- Start Menu Functions ---
+        function populateDevEducationSelect() {
+            devEducationSelectEl.innerHTML = '';
+            EDUCATION_STAGES.forEach((stage, index) => {
+                const option = document.createElement('option');
+                option.value = index;
+                option.textContent = stage;
+                devEducationSelectEl.appendChild(option);
+            });
+            devEducationSelectEl.value = '0'; 
+        }
+        function populateTalents() {
+            talentSelectEl.innerHTML = ''; 
+            TALENTS.forEach(talent => {
+                const option = document.createElement('option');
+                option.value = talent.id;
+                option.textContent = talent.name;
+                option.dataset.description = talent.description; 
+                talentSelectEl.appendChild(option);
+            });
+            if (TALENTS.length > 0) {
+                talentSelectEl.value = TALENTS[0].id; 
+                selectedTalent = TALENTS[0]; 
+                talentDescriptionDisplayEl.textContent = selectedTalent.description;
+            }
+        }
+        talentSelectEl.addEventListener('change', (event) => {
+            const selectedId = event.target.value;
+            selectedTalent = TALENTS.find(t => t.id === selectedId);
+            talentDescriptionDisplayEl.textContent = selectedTalent ? selectedTalent.description : '';
+        });
+
+        function populateFamilyBackgrounds() {
+            familyBgSelectEl.innerHTML = ''; 
+            FAMILY_BACKGROUNDS.forEach(bg => {
+                const option = document.createElement('option');
+                option.value = bg.id;
+                option.textContent = bg.name;
+                option.dataset.description = bg.description; 
+                familyBgSelectEl.appendChild(option);
+            });
+            if (FAMILY_BACKGROUNDS.length > 0) {
+                familyBgSelectEl.value = FAMILY_BACKGROUNDS[0].id; 
+                selectedFamilyBg = FAMILY_BACKGROUNDS[0]; 
+                familyBgDescriptionDisplayEl.textContent = selectedFamilyBg.description;
+            }
+        }
+        familyBgSelectEl.addEventListener('change', (event) => {
+            const selectedId = event.target.value;
+            selectedFamilyBg = FAMILY_BACKGROUNDS.find(bg => bg.id === selectedId);
+            familyBgDescriptionDisplayEl.textContent = selectedFamilyBg ? selectedFamilyBg.description : '';
+        });
+        
+        intelligenceSliderEl.addEventListener('input', (event) => {
+            intelligenceValueDisplayEl.textContent = event.target.value;
+        });
+        appearanceSliderEl.addEventListener('input', (event) => {
+            appearanceValueDisplayEl.textContent = event.target.value;
+        });
+        luckSliderEl.addEventListener('input', (event) => { 
+            luckValueDisplayEl.textContent = event.target.value;
+        });
+
+        startGameButtonEl.addEventListener('click', async () => { // Made async
+            const talentId = talentSelectEl.value;
+            selectedTalent = TALENTS.find(t => t.id === talentId);
+            const familyBgId = familyBgSelectEl.value;
+            selectedFamilyBg = FAMILY_BACKGROUNDS.find(bg => bg.id === familyBgId);
+
+            if (!selectedTalent || !selectedFamilyBg) {
+                showSimpleModal("提示", "請選擇你的天賦和家境！");
+                return;
+            }
+
+            // Temporarily store initial stats for backstory generation
+            const initialIntel = parseInt(intelligenceSliderEl.value);
+            const initialAppear = parseInt(appearanceSliderEl.value);
+            const initialLuck = parseInt(luckSliderEl.value);
+
+            // --- NEW: AI Backstory Generation ---
+            const backstoryPrompt = `請扮演一位故事敘述者，為一個即將開始人生的角色撰寫一段獨特的、約100-150字的開局故事(繁體中文)。請將以下設定自然地融入故事中：\n- **家境**: ${selectedFamilyBg.name}\n- **天賦**: ${selectedTalent.name}\n- **特質**: 智力(${initialIntel}), 顏值(${initialAppear}), 運氣(${initialLuck})。\n故事應該要設定一個情境，暗示這些天賦與特質將如何影響角色的早期生活。例如，家境清寒但天賦是學霸，可以描述在資源匱乏下對知識的渴望。家境富裕且天賦是社交達人，可以描述從小就活在眾人目光下的生活。請發揮創意，讓故事充滿代入感。`;
+            
+            showLoading("正在撰寫你的開局故事...");
+            const backstory = await callGeminiAPI(backstoryPrompt, startGameButtonEl);
+            hideLoading();
+            
+            await showChoiceModal("你的序章", backstory || "你的人生，就在眼前展開。", [{ text: "開啟我的人生", value: "start" }]);
+            
+            // --- End of New Feature ---
+
+            // Set the final stats for the game to use
+            intelligence = initialIntel;
+            appearance = initialAppear;
+            luck = initialLuck;
+            
+            thiefEncountered = false; 
+            yearsInCurrentJob = 0;
+            inheritedFamilyBusiness = false; 
+            inMilitaryService = false;
+            militaryServiceYearsLeft = 0;
+            hasEvadedService = false;
+            attemptedEvasion = false;
+
+            startMenuEl.classList.add('hidden');
+            mainGameContainerEl.classList.remove('hidden');
+            initGame(backstory); // Pass backstory to initGame
+        });
+        
+        // --- Modal Functions ---
+        eventLogHeaderEl.addEventListener('click', () => {
+            eventLogEl.classList.toggle('log-content-expanded');
+            eventLogEl.classList.toggle('log-content-collapsed');
+            eventLogToggleIconEl.classList.toggle('rotate-180');
+        });
+        function closeModal() {
+            messageModalEl.classList.add('hidden');
+            modalImageEl.classList.add('hidden'); 
+            modalImageEl.src = ''; 
+            gamePaused = false;
+            if (modalResolve) { modalResolve(null); modalResolve = null; }
+        }
+        function showSimpleModal(title, message, imageUrl = null) {
+            modalContentContainerEl.className = 'modal-content'; 
+            modalTitleEl.textContent = title;
+            modalMessageAreaEl.innerHTML = `<p class="text-center">${message.replace(/\n/g, '<br>')}</p>`; 
+            modalButtonsAreaEl.innerHTML = ''; 
+            
+            if (imageUrl) {
+                modalImageEl.src = imageUrl;
+                modalImageEl.classList.remove('hidden');
+            } else {
+                modalImageEl.classList.add('hidden');
+            }
+            
+            const closeButton = document.createElement('button');
+            closeButton.textContent = '關閉';
+            closeButton.classList.add('btn-secondary', 'w-full', 'sm:w-auto', 'mx-auto'); 
+            closeButton.onclick = () => closeModal();
+            modalButtonsAreaEl.appendChild(closeButton);
+            messageModalEl.classList.remove('hidden');
+            gamePaused = true;
+            return new Promise(resolve => { modalResolve = resolve; });
+        }
+        function showCareerAdviceModal(title, introText, suggestions, imageUrl = null) {
+            modalContentContainerEl.className = 'modal-content-suggestions'; 
+            modalTitleEl.textContent = title;
+            let htmlContent = '';
+            if (imageUrl) {
+                modalImageEl.src = imageUrl;
+                modalImageEl.classList.remove('hidden');
+            } else {
+                modalImageEl.classList.add('hidden');
+            }
+            htmlContent += `<p class="mb-4">${introText.replace(/\n/g, '<br>')}</p>`;
+            htmlContent += '<div class="space-y-3">';
+            suggestions.forEach((suggestion, index) => {
+                htmlContent += `
+                    <div>
+                        <h4 class="font-semibold text-sky-600">${index + 1}. ${suggestion.name}</h4>
+                        <p class="text-sm text-slate-600 ml-4">${suggestion.description}</p>
+                        <button data-career-id="${suggestion.id}" data-career-name="${suggestion.name}" class="btn-suggestion">選擇：${suggestion.name}</button>
+                    </div>`;
+            });
+            htmlContent += '</div>';
+            modalMessageAreaEl.innerHTML = htmlContent;
+            modalButtonsAreaEl.innerHTML = ''; 
+            const randomJobButton = document.createElement('button');
+            randomJobButton.textContent = '忽略建議 (隨機尋找)';
+            randomJobButton.classList.add('btn-secondary', 'mt-4', 'w-full', 'sm:w-auto');
+            randomJobButton.onclick = () => { if (modalResolve) modalResolve({ choice: 'random' }); closeModal(); };
+            modalButtonsAreaEl.appendChild(randomJobButton);
+            const justCloseButton = document.createElement('button');
+            justCloseButton.textContent = '關閉視窗 (不行動)';
+            justCloseButton.classList.add('btn', 'mt-4', 'w-full', 'sm:w-auto');
+            justCloseButton.onclick = () => { if (modalResolve) modalResolve({ choice: 'close_only' }); closeModal(); };
+            modalButtonsAreaEl.appendChild(justCloseButton);
+            modalMessageAreaEl.querySelectorAll('.btn-suggestion').forEach(button => {
+                button.onclick = (e) => {
+                    if (modalResolve) modalResolve({ choice: 'ai_suggestion', id: e.target.dataset.careerId, name: e.target.dataset.careerName });
+                    closeModal();
+                };
+            });
+            messageModalEl.classList.remove('hidden');
+            gamePaused = true;
+            return new Promise(resolve => { modalResolve = resolve; });
+        }
+        function showChoiceModal(title, message, choices, imageUrl = null) {
+            modalContentContainerEl.className = 'modal-content-choice';
+            modalTitleEl.textContent = title;
+            if (imageUrl) {
+                modalImageEl.src = imageUrl;
+                modalImageEl.classList.remove('hidden');
+            } else {
+                modalImageEl.classList.add('hidden');
+            }
+            modalMessageAreaEl.innerHTML = `<p class="mb-4 text-left whitespace-pre-wrap">${message}</p>`;
+            modalButtonsAreaEl.innerHTML = ''; 
+
+            choices.forEach(choice => {
+                const button = document.createElement('button');
+                button.textContent = choice.text;
+                button.classList.add('btn-choice'); 
+                if(choice.styleClass) button.classList.add(...choice.styleClass.split(' '));
+                button.onclick = () => {
+                    if (modalResolve) modalResolve(choice.value); 
+                    closeModal();
+                };
+                modalButtonsAreaEl.appendChild(button);
+            });
+            if (!choices.find(c => c.value === 'ignore') && choices.length > 1) { 
+                 const ignoreButton = document.createElement('button');
+                 ignoreButton.textContent = '忽略';
+                 ignoreButton.classList.add('btn-secondary', 'mt-2', 'w-full');
+                 ignoreButton.onclick = () => {
+                    if(modalResolve) modalResolve('ignore');
+                    closeModal();
+                 };
+                 modalButtonsAreaEl.appendChild(ignoreButton);
+            } else if (choices.length === 1 && !choices.find(c => c.value === 'close')) { 
+                modalButtonsAreaEl.innerHTML = ''; 
+                const closeButton = document.createElement('button');
+                closeButton.textContent = choices[0].text || '確認';
+                closeButton.classList.add('btn-secondary', 'w-full', 'sm:w-auto', 'mx-auto');
+                closeButton.onclick = () => {
+                    if (modalResolve) modalResolve(choices[0].value || 'close');
+                    closeModal();
+                };
+                modalButtonsAreaEl.appendChild(closeButton);
+            }
+            messageModalEl.classList.remove('hidden');
+            gamePaused = true;
+            return new Promise(resolve => { modalResolve = resolve; });
+        }
+
+        function showLoading(message = "✨ 系統演算中，請稍候...") { 
+            loadingMessageEl.textContent = message;
+            loadingIndicatorEl.classList.remove('hidden');
+        }
+        function hideLoading() { loadingIndicatorEl.classList.add('hidden'); }
+
+        // --- Helper functions for stat changes ---
+        function decreaseHappiness(amount) {
+            let actualDecrease = amount;
+            if (selectedTalent?.id === 'optimist' && actualDecrease > 0 && selectedTalent.effect.happinessResilience) {
+                actualDecrease *= (1 - selectedTalent.effect.happinessResilience);
+            }
+            happiness -= Math.round(actualDecrease);
+        }
+
+        function decreaseHealth(amount) {
+            health -= Math.round(amount);
+        }
+        
+        // --- API Call ---
+        async function callGeminiAPI(promptText, buttonToDisable = null, customSchema = null) { 
+             let originalButtonText = "";
+            if (buttonToDisable) {
+                originalButtonText = buttonToDisable.textContent;
+                buttonToDisable.disabled = true;
+                buttonToDisable.textContent = "系統思考中..."; 
+            }
+            // No loading indicator call here, managed by the calling function
+
+            const apiKey = ""; 
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`;
+            
+            const payload = { contents: [{ role: "user", parts: [{ text: promptText }] }] };
+            if (customSchema) { 
+                payload.generationConfig = {
+                    responseMimeType: "application/json",
+                    responseSchema: customSchema
+                };
+            }
+
+            try {
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    console.error("API Error:", errorData); 
+                    await showSimpleModal("🤖 系統錯誤", `無法從建議系統獲取回應：${errorData.error?.message || response.statusText}`);
+                    return null;
+                }
+                const result = await response.json();
+                if (result.candidates && result.candidates.length > 0 &&
+                    result.candidates[0].content && result.candidates[0].content.parts &&
+                    result.candidates[0].content.parts.length > 0) {
+                    const rawText = result.candidates[0].content.parts[0].text;
+                    if (customSchema) { 
+                        try { return JSON.parse(rawText); } 
+                        catch (e) { 
+                            console.error("Failed to parse JSON from system:", e, "\nRaw text:", rawText); 
+                            await showSimpleModal("🤖 系統回應格式錯誤", "系統回傳的建議格式不正確。");
+                            return null; 
+                        }
+                    }
+                    return rawText; 
+                } else {
+                    console.error("Unexpected API response structure:", result);
+                    await showSimpleModal("🤖 系統回應格式錯誤", "從系統獲得的回應無法解析。");
+                    return null;
+                }
+            } catch (error) {
+                console.error("Fetch API Error:", error);
+                await showSimpleModal("🤖 網路錯誤", `無法連接至建議服務：${error.message}`);
+                return null;
+            } finally {
+                // No hide loading here
+                if (buttonToDisable) {
+                    buttonToDisable.disabled = false;
+                    buttonToDisable.textContent = originalButtonText;
+                }
+            }
+        }
+        
+        // --- Game Logic Functions ---
+        function initGame(backstory = null) {
+            age = 0; 
+            let baseHealth = 80, baseHappiness = 60, baseMoney = 100, baseSocial = 50; 
+            let baseIntelligence = intelligence, baseAppearance = appearance, baseLuck = luck; 
+            careerSuccessFactor = 0; 
+            thiefEncountered = false; 
+            yearsInCurrentJob = 0;
+            currentBusinessVenture = null;
+            inheritedFamilyBusiness = false; 
+            inMilitaryService = false;
+            militaryServiceYearsLeft = 0;
+            hasEvadedService = false;
+            attemptedEvasion = false;
+            lifeMilestones = []; // Reset milestones
+            yearsLeftInTerm = 0; // Reset term
+            militaryRank = 0;
+            promotionPoints = 0;
+            militarySpecialty = null;
+
+            if (backstory) {
+                lifeMilestones.push(`人生序章：${backstory.replace(/\n/g, ' ')}`);
+            } else {
+                lifeMilestones.push(`誕生於一個${selectedFamilyBg.name}的家庭，並擁有${selectedTalent.name}的天賦。`);
+            }
+
+            if (selectedFamilyBg?.effect) {
+                baseMoney += selectedFamilyBg.effect.money || 0;
+                baseHappiness += selectedFamilyBg.effect.happiness || 0;
+                baseIntelligence += selectedFamilyBg.effect.intelligence || 0;
+                baseHealth += selectedFamilyBg.effect.health || 0;
+                baseSocial += selectedFamilyBg.effect.social || 0;
+                baseLuck += selectedFamilyBg.effect.luck || 0; 
+            }
+            
+            if (selectedTalent?.effect) {
+                baseHealth += selectedTalent.effect.health || 0;
+                baseHappiness += selectedTalent.effect.happiness || 0;
+                baseMoney += selectedTalent.effect.money || 0;
+                baseIntelligence += selectedTalent.effect.intelligence || 0;
+                baseAppearance += selectedTalent.effect.appearance || 0;
+                baseSocial += selectedTalent.effect.social || 0;
+                baseLuck += selectedTalent.effect.luck || 0; 
+            }
+            
+            health = Math.min(Math.max(0, baseHealth), MAX_STAT_VALUE);
+            happiness = Math.min(Math.max(0, baseHappiness), MAX_STAT_VALUE);
+            money = Math.max(0, baseMoney); 
+            intelligence = Math.min(Math.max(0, baseIntelligence), MAX_STAT_VALUE);
+            appearance = Math.min(Math.max(0, baseAppearance), MAX_STAT_VALUE);
+            luck = Math.min(Math.max(0, baseLuck), MAX_STAT_VALUE); 
+            social = Math.min(Math.max(0, baseSocial), MAX_STAT_VALUE); 
+
+            educationLevel = 0; occupation = null; gameOver = false; gamePaused = false;
+            lastMajorRandomEventType = null; consecutiveRestCount = 0;
+            hasCancer = false; cancerYearsLeft = 0;
+            lowHappinessStreak = 0;
+            
+            eventLogEl.innerHTML = `<p class="text-indigo-600 font-medium">你帶著 ${selectedTalent.name} 的天賦，出身於 ${selectedFamilyBg.name} 家庭，開始了人生旅程！</p>`;
+            logEvent(`初始智力設定為 ${intelligence}，初始顏值設定為 ${appearance}，初始運氣設定為 ${luck}，初始社交為 ${social}。`, 'neutral');
+
+            // Apply Developer Mode settings AFTER initial setup
+            if (developerModeActive) {
+                money = parseInt(devMoneyInputEl.value) || 10000;
+                age = parseInt(devAgeInputEl.value) || 0;
+                health = parseInt(devHealthInputEl.value) || 100;
+                happiness = parseInt(devHappinessInputEl.value) || 80;
+                social = parseInt(devSocialInputEl.value) || 50;
+                educationLevel = parseInt(devEducationSelectEl.value) || 0;
+                godModeActive = devGodModeToggleEl.checked;
+                logEvent('開發者模式已啟用。', 'expert_advice');
+                if (godModeActive) {
+                    logEvent('上帝模式已啟用，祝您玩得愉快！', 'expert_advice');
+                }
+                devOverrides.fatalAccidentChance = parseFloat(devFatalAccidentChanceEl.value) || 0;
+                devOverrides.cancerChance = parseFloat(devCancerChanceEl.value) || 0;
+                devOverrides.promotionChance = parseFloat(devPromotionChanceEl.value) || 0;
+                devOverrides.investmentChance = parseFloat(devInvestmentChanceEl.value) || 0;
+                logEvent(`開發者機率調整已載入。`, 'expert_advice');
+            } else {
+                godModeActive = false; // Ensure it's off if dev mode isn't active
+            }
+            
+            eventLogEl.classList.add('log-content-expanded');
+            eventLogEl.classList.remove('log-content-collapsed');
+            eventLogToggleIconEl.classList.remove('rotate-180'); 
+            updateAttributes(); updateActions();
+            gameOverScreenEl.classList.add('hidden');
+        }
+
+        function updateAttributes() {
+            ageEl.textContent = age;
+            health = Math.max(0, Math.min(MAX_STAT_VALUE, health));
+            happiness = Math.max(0, Math.min(MAX_STAT_VALUE, happiness));
+            social = Math.max(0, Math.min(MAX_STAT_VALUE, social)); 
+            luck = Math.max(0, Math.min(MAX_STAT_VALUE, luck)); 
+            money = Math.max(0, money);
+
+            // God Mode Check
+            if (godModeActive) {
+                if (health < 80) health = 80;
+                if (happiness < 80) happiness = 80;
+                if (money < 500000) money = 500000;
+            }
+
+            const updateBar = (valueEl, barEl, value, modifierTextEl, modifierValue, modifierName) => {
+                if (valueEl && barEl) { 
+                    valueEl.textContent = Math.round(value);
+                    barEl.style.width = `${(value / MAX_STAT_VALUE) * 100}%`;
+                    barEl.textContent = `${Math.round(value)}%`;
+                }
+                if (modifierTextEl && modifierName) { 
+                    let displayValue = "";
+                    if (typeof modifierValue === 'number' && !isNaN(modifierValue)) {
+                         displayValue = `${modifierValue >= 0 ? '+' : ''}${Math.round(modifierValue * 100)}%`;
+                    }
+                    modifierTextEl.textContent = `${modifierName}: ${displayValue}`;
+                    modifierTextEl.className = `text-xs ${modifierValue > 0 ? 'text-green-600' : (modifierValue < 0 ? 'text-red-600' : 'text-slate-500')}`;
+                } else if (modifierTextEl) {
+                    modifierTextEl.textContent = '';
+                }
+            };
+
+            updateBar(healthValueEl, healthBarEl, health, healthModifierTextEl, selectedTalent?.effect?.healthDecayReduction, "健康衰減修正");
+            if (healthBarEl) { 
+                healthBarEl.className = 'attribute-bar text-xs font-medium text-white text-center p-1 leading-none transition-all duration-500 ease-out ';
+                if (health < 30) healthBarEl.classList.add('bg-red-600'); else if (health < 60) healthBarEl.classList.add('bg-yellow-500'); else healthBarEl.classList.add('bg-green-500');
+            }
+            
+            updateBar(happinessValueEl, happinessBarEl, happiness, happinessModifierTextEl, selectedTalent?.effect?.playBoost, "玩樂加成");
+            if (happinessBarEl) { 
+                happinessBarEl.className = 'attribute-bar text-xs font-medium text-black text-center p-1 leading-none transition-all duration-500 ease-out ';
+                if (happiness < 30) happinessBarEl.classList.add('bg-red-400'); else if (happiness < 60) happinessBarEl.classList.add('bg-yellow-300'); else happinessBarEl.classList.add('bg-emerald-400');
+            }
+            
+            if (socialValueEl && socialBarEl) {
+                socialValueEl.textContent = Math.round(social);
+                socialBarEl.style.width = `${(social / MAX_STAT_VALUE) * 100}%`;
+                socialBarEl.textContent = `${Math.round(social)}%`;
+                socialBarEl.className = 'attribute-bar text-xs font-medium text-white text-center p-1 leading-none transition-all duration-500 ease-out bg-purple-500'; 
+                if (social < 30) socialBarEl.classList.replace('bg-purple-500', 'bg-orange-500');
+                else if (social > 70) socialBarEl.classList.replace('bg-purple-500', 'bg-fuchsia-500');
+            }
+
+            if(initialIntelligenceDisplayEl) initialIntelligenceDisplayEl.textContent = intelligence;
+            if(initialAppearanceDisplayEl) initialAppearanceDisplayEl.textContent = appearance;
+            if(initialLuckDisplayEl) initialLuckDisplayEl.textContent = luck; 
+            if(initialFamilyBgDisplayEl && selectedFamilyBg) initialFamilyBgDisplayEl.textContent = selectedFamilyBg.name;
+
+            moneyEl.textContent = money.toLocaleString();
+            educationEl.textContent = EDUCATION_STAGES[educationLevel];
+            occupationEl.textContent = occupation || "無";
+            
+            if (inMilitaryService) {
+                militaryRankRowEl.classList.remove('hidden');
+                militaryRankEl.textContent = MILITARY_RANKS[militaryRank];
+            } else {
+                militaryRankRowEl.classList.add('hidden');
+            }
+
+            checkGameOver();
+        }
+        
+        function logEvent(message, type = 'normal') {
+            const p = document.createElement('p');
+            p.textContent = `第 ${age} 年：${message}`; 
+            if (type === 'good') p.classList.add('text-green-600');
+            if (type === 'bad') p.classList.add('text-red-600');
+            if (type === 'neutral') p.classList.add('text-slate-700'); 
+            if (type === 'expert_advice') p.classList.add('text-teal-600', 'italic'); 
+            eventLogEl.appendChild(p);
+            eventLogEl.scrollTop = eventLogEl.scrollHeight;
+        }
+        
+        function setPlayerOccupation(careerId, careerName) {
+            const targetGameOccupationKey = Object.keys(AI_CAREER_TO_GAME_OCCUPATION).find(key => careerId.toUpperCase().includes(key.replace(/_/g, "")));
+            let newOcc = OCCUPATIONS.UNEMPLOYED; 
+            let success = false;
+
+            if (targetGameOccupationKey) {
+                newOcc = AI_CAREER_TO_GAME_OCCUPATION[targetGameOccupationKey];
+            } else { 
+                 if (careerName.includes("工程師") || careerName.includes("專員") || careerName.includes("教師")) newOcc = OCCUPATIONS.MID_LEVEL;
+                else if (careerName.includes("經理") || careerName.includes("主管") || careerName.includes("醫生")) newOcc = OCCUPATIONS.HIGH_LEVEL;
+                else if (careerName.includes("學徒") || careerName.includes("助理") || careerName.includes("自學")) newOcc = OCCUPATIONS.TECH_TRAINEE; 
+                else if (careerName.includes("服務") || careerName.includes("店員") || careerName.includes("打工")) newOcc = OCCUPATIONS.SERVICE_ENTRY;
+                else if (careerName.includes("技師")) newOcc = OCCUPATIONS.TECHNICIAN;
+                else if (careerName.includes("設計")) newOcc = OCCUPATIONS.DESIGNER;
+                else if (careerName.includes("公務")) newOcc = OCCUPATIONS.CIVIL_SERVANT;
+                else if (careerName.includes("教授")) newOcc = OCCUPATIONS.PROFESSOR;
+                else if (careerName.includes("創業者")) newOcc = OCCUPATIONS.ENTREPRENEUR_NOVICE;
+                else if (careerName.includes("工程師")) newOcc = OCCUPATIONS.ENGINEER_JUNIOR;
+                else if (careerName.includes("運動員")) newOcc = OCCUPATIONS.ATHLETE_AMATEUR;
+                else if (careerName.includes("藝術家")) newOcc = OCCUPATIONS.ARTIST_ASPIRING;
+                else if (careerName.includes("農夫")) newOcc = OCCUPATIONS.FARMER_SMALL;
+                else if (careerName.includes("教師")) newOcc = OCCUPATIONS.TEACHER;
+                else newOcc = OCCUPATIONS.ENTRY_LEVEL; 
+            }
+            
+            let currentLuckFactor = Math.random() + (luck / 500); 
+            if (selectedFamilyBg.id === 'wealthy') {
+                currentLuckFactor += 0.10; 
+            }
+            if (selectedFamilyBg.id === 'wealthy' && (newOcc === OCCUPATIONS.HIGH_LEVEL || newOcc === OCCUPATIONS.PROFESSOR || newOcc === OCCUPATIONS.ENTREPRENEUR_ESTABLISHED)) {
+                currentLuckFactor -= 0.20; 
+            }
+
+
+            let successChance = 0.35; 
+            if (newOcc === OCCUPATIONS.MID_LEVEL || newOcc === OCCUPATIONS.TECHNICIAN || newOcc === OCCUPATIONS.DESIGNER) successChance += educationLevel * 0.06 + intelligence * 0.0025 + social * 0.001; 
+            else if (newOcc === OCCUPATIONS.HIGH_LEVEL || newOcc === OCCUPATIONS.CIVIL_SERVANT || newOcc === OCCUPATIONS.PROFESSOR) successChance += educationLevel * 0.09 + intelligence * 0.0035 + social * 0.0015; 
+            else if (newOcc === OCCUPATIONS.CONTENT_CREATOR) successChance += appearance * 0.0025 + social * 0.002; 
+            else successChance += educationLevel * 0.03; 
+
+            if (currentLuckFactor < Math.min(0.95, successChance) ) { 
+                occupation = newOcc;
+                happiness += 15; 
+                success = true;
+                yearsInCurrentJob = 0; 
+                lifeMilestones.push(`在 ${age} 歲時，找到了第一份正式工作：${newOcc}。`);
+                if ([OCCUPATIONS.HIGH_LEVEL, OCCUPATIONS.PROFESSOR, OCCUPATIONS.ENTREPRENEUR_ESTABLISHED, OCCUPATIONS.PRINCIPAL, OCCUPATIONS.ATHLETE_PROFESSIONAL, OCCUPATIONS.ARTIST_FAMOUS, OCCUPATIONS.FARMER_LARGE_SCALE, OCCUPATIONS.FAMILY_BUSINESS_HEIR].includes(newOcc)) careerSuccessFactor += 2;
+                else if ([OCCUPATIONS.MID_LEVEL, OCCUPATIONS.CIVIL_SERVANT, OCCUPATIONS.DESIGNER, OCCUPATIONS.TECHNICIAN, OCCUPATIONS.ENGINEER_SENIOR, OCCUPATIONS.HEAD_TEACHER].includes(newOcc)) careerSuccessFactor +=1;
+
+            } else {
+                occupation = OCCUPATIONS.UNEMPLOYED; 
+                decreaseHappiness(5);
+                success = false;
+            }
+            return success;
+        }
+
+        const gameActions = {
+            study: {
+                name: "學習",
+                description: "提升知識水平，未來可能有更好發展。",
+                cost: () => { 
+                    let baseCost;
+                    if (age < 6) baseCost = 0;
+                    else if (educationLevel < 2) baseCost = 50 + educationLevel * 20 - Math.floor(intelligence * 0.1); 
+                    else if (educationLevel < EDUCATION_STAGES.indexOf("大學畢業")) baseCost = 150 + educationLevel * 50 - Math.floor(intelligence * 0.2); 
+                    else baseCost = 300 + educationLevel * 100 - Math.floor(intelligence * 0.3);
+                    return Math.max(0, Math.round(baseCost * (selectedFamilyBg?.effect?.studyCostMultiplier || 1))); 
+                },
+                effect: () => {
+                    let cost = gameActions.study.cost();
+                    if (money < cost) { showSimpleModal("資金不足", "你沒有足夠的金錢來學習。"); return { advanceYear: true, outcomeType: 'no_money' }; }
+                    money -= cost;
+                    
+                    let learningRate = 1 + (intelligence / 150); 
+                    if (selectedTalent?.effect?.learningBoost) {
+                        learningRate += selectedTalent.effect.learningBoost;
+                    }
+                    let outcomeType = 'study_generic_progress';
+                    let prevEduLevel = educationLevel;
+
+                    if (educationLevel < EDUCATION_STAGES.length - 1 && age > 5) { 
+                        const canLevelUp = 
+                            (educationLevel === 0 && age >= 6) || 
+                            (educationLevel === 1 && age >= 12) || 
+                            (educationLevel === 2 && age >= 15) || 
+                            (educationLevel === 3 && age >= 17) || 
+                            (educationLevel === 4 && age >= 19) || 
+                            (educationLevel === 5 && age >= 23) || 
+                            (educationLevel === 6 && age >= 25);
+                        
+                        if (canLevelUp && Math.random() < (0.55 * learningRate) ) { 
+                            educationLevel++; 
+                            happiness += Math.round(18 * learningRate); 
+                            outcomeType = 'study_levelup';
+                            lifeMilestones.push(`在 ${age} 歲時，成功取得 ${EDUCATION_STAGES[educationLevel]} 的學歷。`);
+                        } else { 
+                            happiness += Math.round(9 * learningRate); 
+                            if (Math.random() < 0.35 * learningRate) outcomeType = 'study_good_progress';
+                            else if (Math.random() < 0.15 / learningRate) { outcomeType = 'study_setback'; decreaseHappiness(7); decreaseHealth(1);}
+                        }
+                    } else if (educationLevel === EDUCATION_STAGES.indexOf("博士畢業")) { 
+                        happiness += Math.round(6 * learningRate); 
+                        outcomeType = 'study_phd_continuous'; 
+                    } else { 
+                        happiness += Math.round(4 * learningRate); 
+                        outcomeType = 'study_too_young';
+                    }
+                    decreaseHealth(Math.random() > 0.5 ? 2: 3); 
+                    social += Math.floor(Math.random() * 3) -1; 
+                    return { advanceYear: true, outcomeType: outcomeType, previousEducationLevel: prevEduLevel }; 
+                },
+                condition: () => age < 70 && !inMilitaryService 
+            },
+            play: { 
+                 name: "玩樂/社交 ✨", 
+                description: "放鬆心情，提升快樂，可能會遇到奇遇！",
+                isAI: true, 
+                cost: () => 10 + age + Math.floor(appearance /10), 
+                effect: async (buttonEl) => { 
+                    const cost = gameActions.play.cost();
+                    if (money < cost) { 
+                        await showSimpleModal("資金不足", "你沒有足夠的金錢去玩樂。"); 
+                        return { advanceYear: true, outcomeType: 'no_money' }; 
+                    }
+                    money -= cost; 
+                    gamePaused = true;
+                    showLoading();
+                    const prompt = `我的人生模擬器角色 ${age} 歲，家境 ${selectedFamilyBg.name}，目前職業是 ${occupation || '無'}，快樂指數 ${happiness}，顏值 ${appearance}，金錢 $${money.toLocaleString()}，社交指數 ${social}，運氣 ${luck}。請根據我的家境、年齡及其他屬性，生成一個合適且獨特的社交玩樂情境（約30-50字，繁體中文），以及這個情境對快樂(happiness_change)、健康(health_change)、金錢(money_change)、社交(social_change)的影響值（都是小整數，可正可負或0）。請確保每次生成的情境都是獨特的，避免重複。`;
+                    
+                    const socialOutcome = await callGeminiAPI(prompt, buttonEl, socialEncounterSchema); 
+                    hideLoading();
+                    let outcomeType = 'play_generic_social'; 
+
+                    if (socialOutcome && socialOutcome.event_description) {
+                        await showSimpleModal("社交奇遇", socialOutcome.event_description, socialOutcome.image_url || null); 
+                        if ((socialOutcome.happiness_change || 0) < 0) decreaseHappiness(Math.abs(socialOutcome.happiness_change)); else happiness += (socialOutcome.happiness_change || 0);
+                        if ((socialOutcome.health_change || 0) < 0) decreaseHealth(Math.abs(socialOutcome.health_change)); else health += (socialOutcome.health_change || 0);
+                        money += (socialOutcome.money_change || 0);
+                        
+                        let socialChangeAmount = socialOutcome.social_change || 0;
+                        if (selectedTalent?.id === 'social_butterfly' && socialChangeAmount > 0 && selectedTalent.effect.socialPlayBoost) {
+                             socialChangeAmount *= (1 + selectedTalent.effect.socialPlayBoost);
+                        }
+                        social += Math.round(socialChangeAmount);
+                        
+                        if ((socialOutcome.happiness_change || 0) > 5 || socialChangeAmount > 3) outcomeType = 'play_great_social';
+                        else if ((socialOutcome.happiness_change || 0) < -5 || socialChangeAmount < -2) outcomeType = 'play_bad_social';
+                        else outcomeType = 'play_neutral_social'; 
+                    } else { 
+                        const fallbackOutcomes = [
+                            {text: "你出去玩樂，但沒發生什麼特別的事。", happiness_change: 5, health_change: -1, social_change: (Math.random() > 0.5 ? 1 : -1), type: 'play_fallback_uneventful'},
+                            {text: "你在公園散步，呼吸新鮮空氣，感覺不錯。", happiness_change: 7, health_change: 1, social_change: 0, type: 'play_fallback_relaxing'},
+                            {text: "你去看了一場電影，但劇情有點普通。", happiness_change: 3, health_change: 0, social_change: -1, type: 'play_fallback_movie'},
+                            {text: "你和朋友約好見面，但對方臨時取消了。", happiness_change: -5, health_change: 0, social_change: -2, type: 'play_fallback_cancelled'}
+                        ];
+                        const chosenFallback = fallbackOutcomes[Math.floor(Math.random() * fallbackOutcomes.length)];
+                        logEvent(chosenFallback.text, "neutral");
+                        if (chosenFallback.happiness_change < 0) decreaseHappiness(Math.abs(chosenFallback.happiness_change)); else happiness += chosenFallback.happiness_change;
+                        if (chosenFallback.health_change < 0) decreaseHealth(Math.abs(chosenFallback.health_change)); else health += chosenFallback.health_change;
+                        social += chosenFallback.social_change;
+                        outcomeType = chosenFallback.type;
+                    }
+                    if (messageModalEl.classList.contains('hidden') && gamePaused) gamePaused = false;
+                    return { advanceYear: true, outcomeType: outcomeType, socialEventText: socialOutcome?.event_description };
+                },
+                condition: () => !inMilitaryService 
+            },
+            work: {
+                name: "工作",
+                description: "賺取金錢，但可能影響健康和快樂。",
+                effect: () => {
+                    if (age < 16) { showSimpleModal("年齡太小", "你還不能合法工作。"); return { advanceYear: true, outcomeType: 'too_young_to_work'}; }
+                    if (occupation === OCCUPATIONS.STUDENT && age < 18) { showSimpleModal("還是學生", "你目前是學生，可以考慮打工。"); return { advanceYear: true, outcomeType: 'student_cannot_work_fulltime'}; }
+                    if (occupation === OCCUPATIONS.UNEMPLOYED || occupation === OCCUPATIONS.STUDENT || !occupation) {
+                        showSimpleModal("尚未就業", "你目前沒有工作，請先「找工作」。"); return { advanceYear: true, outcomeType: 'unemployed_no_work'};
+                    }
+                    yearsInCurrentJob++;
+                    let earnings = 0;
+                    let healthDec = 5, happinessDec = 8; 
+                    let baseEarning = 0;
+                    let outcomeType = 'work_normal_day';
+                    let promotionOccurred = false;
+
+                    switch(occupation) {
+                        case OCCUPATIONS.CONSCRIPT_SOLDIER: baseEarning = 50; healthDec = 3; happinessDec = 10; social += (Math.random() > 0.6 ? 1 : -1); break; 
+                        case OCCUPATIONS.PROFESSIONAL_SOLDIER: baseEarning = 1500 + (militaryRank * 500); healthDec = 5; happinessDec = 8; social += (Math.random() > 0.5 ? 1 : 0); break;
+                        case OCCUPATIONS.SERVICE_ENTRY: baseEarning = 450; healthDec = 9; happinessDec = 11; break;
+                        case OCCUPATIONS.RETAIL_STAFF: baseEarning = 480; healthDec = 8; happinessDec = 10; break;
+                        case OCCUPATIONS.ENTRY_LEVEL: baseEarning = 550; healthDec = 8; happinessDec = 10; break;
+                        case OCCUPATIONS.TECH_TRAINEE: baseEarning = 650; healthDec = 7; happinessDec = 9; break;
+                        case OCCUPATIONS.CONTENT_CREATOR: baseEarning = 350 + appearance * 6 + intelligence * 2; healthDec = 6; happinessDec = 7; social +=1; break; 
+                        case OCCUPATIONS.TECHNICIAN: baseEarning = 1800 + intelligence * 5; healthDec = 7; happinessDec = 7; break;
+                        case OCCUPATIONS.DESIGNER: baseEarning = 2000 + appearance * 3 + intelligence * 4; healthDec = 6; happinessDec = 6; social +=1; break;
+                        case OCCUPATIONS.MID_LEVEL: baseEarning = 1600; healthDec = 6; happinessDec = 8; break;
+                        case OCCUPATIONS.CIVIL_SERVANT: baseEarning = 2200; healthDec = 5; happinessDec = 5; social -=1; break; 
+                        case OCCUPATIONS.PROFESSOR: baseEarning = 4500 + intelligence * 10; healthDec = 5; happinessDec = 3; social +=1; break;
+                        case OCCUPATIONS.HIGH_LEVEL: baseEarning = 3500; healthDec = 5; happinessDec = 6; social +=1; break;
+                        case OCCUPATIONS.ENTREPRENEUR_NOVICE: baseEarning = 200 + intelligence * 10 - money*0.01; healthDec = 10; happinessDec = 12; social +=2; break; 
+                        case OCCUPATIONS.ENTREPRENEUR_ESTABLISHED: baseEarning = 5000 + intelligence * 15 + money*0.005; healthDec = 4; happinessDec = 4; social +=3; break;
+                        case OCCUPATIONS.FAMILY_BUSINESS_HEIR: baseEarning = 6000 + intelligence * 8 + luck * 10; healthDec = 3; happinessDec = 2; social +=2; break; 
+                        case OCCUPATIONS.ENGINEER_JUNIOR: baseEarning = 2000 + intelligence * 6; healthDec = 6; happinessDec = 7; break;
+                        case OCCUPATIONS.ENGINEER_SENIOR: baseEarning = 4000 + intelligence * 8; healthDec = 5; happinessDec = 6; break;
+                        case OCCUPATIONS.ATHLETE_AMATEUR: baseEarning = 300 + health * 2; healthDec = 12; happinessDec = 5; social +=1; break;
+                        case OCCUPATIONS.ATHLETE_PROFESSIONAL: baseEarning = 3000 + health * 10; healthDec = 10; happinessDec = 3; social +=2; break;
+                        case OCCUPATIONS.ARTIST_ASPIRING: baseEarning = 250 + appearance * 3 + happiness * 2; healthDec = 5; happinessDec = 8; social +=1; break;
+                        case OCCUPATIONS.ARTIST_FAMOUS: baseEarning = 4000 + appearance * 10 + happiness * 3; healthDec = 4; happinessDec = 2; social +=3; break;
+                        case OCCUPATIONS.FARMER_SMALL: baseEarning = 700 - health * 0.5; healthDec = 8; happinessDec = 6; social -=1; break;
+                        case OCCUPATIONS.FARMER_LARGE_SCALE: baseEarning = 2500 - health * 0.2 + money * 0.001; healthDec = 6; happinessDec = 4; social -=1; break;
+                        case OCCUPATIONS.TEACHER: baseEarning = 1800 + educationLevel * 50; healthDec = 6; happinessDec = 7; social +=2; break;
+                        case OCCUPATIONS.HEAD_TEACHER: baseEarning = 2800 + educationLevel * 60; healthDec = 5; happinessDec = 6; social +=1; break;
+                        case OCCUPATIONS.PRINCIPAL: baseEarning = 5000 + educationLevel * 70; healthDec = 4; happinessDec = 5; social +=1; break;
+                        // NEW: Politician earnings (Expanded)
+                        case OCCUPATIONS.CITY_REPRESENTATIVE: baseEarning = 2000; healthDec = 7; happinessDec = 9; social += 4; break;
+                        case OCCUPATIONS.LOCAL_COUNCILLOR: baseEarning = 3500; healthDec = 8; happinessDec = 10; social += 4; break;
+                        case OCCUPATIONS.MAYOR: baseEarning = 8000; healthDec = 10; happinessDec = 13; social += 5; break;
+                        case OCCUPATIONS.LEGISLATOR: baseEarning = 7000; healthDec = 9; happinessDec = 12; social += 4; break;
+                        case OCCUPATIONS.MINISTER: baseEarning = 12000; healthDec = 10; happinessDec = 15; social += 2; break;
+                        case OCCUPATIONS.PREMIER: baseEarning = 18000; healthDec = 12; happinessDec = 18; social += 1; break;
+                        case OCCUPATIONS.PRESIDENT: baseEarning = 25000; healthDec = 15; happinessDec = 20; social += 2; break;
+                        default: return { advanceYear: true, earnings: 0, outcomeType: 'no_work_definition' };
+                    }
+                    
+                    const workPerformanceFactor = Math.random() + (luck / 800); 
+                    let earningMultiplier = 1.0;
+                    if (occupation === OCCUPATIONS.CONSCRIPT_SOLDIER || occupation === OCCUPATIONS.PROFESSIONAL_SOLDIER) { 
+                        earningMultiplier = 1.0;
+                        if (Math.random() < 0.3) outcomeType = 'work_tough_day'; 
+                    } else {
+                        if (workPerformanceFactor > 0.80 + (intelligence / 400) + (selectedTalent?.id === 'born_leader' ? 0.05 : 0) ) { 
+                            earningMultiplier = 1.25 + (intelligence / 800);
+                            happinessDec -= 3; healthDec -=1;
+                            outcomeType = 'work_excellent_day';
+                            careerSuccessFactor += 0.5;
+                        } else if (workPerformanceFactor < (0.20 - (intelligence / 600)) ) { 
+                            earningMultiplier = 0.75 - (intelligence / 1000);
+                            happinessDec += 4; healthDec +=2;
+                            outcomeType = 'work_terrible_day';
+                            careerSuccessFactor -= 0.2;
+                        } else if (workPerformanceFactor < 0.45) {
+                            outcomeType = 'work_tough_day';
+                            happinessDec +=1; healthDec +=1;
+                            earningMultiplier = 0.9;
+                        }
+                    }
+
+
+                    earnings = baseEarning + educationLevel * 60 + intelligence * 3; 
+                    earnings *= earningMultiplier;
+
+                    if (selectedTalent?.id === 'business_prodigy' && occupation !== OCCUPATIONS.CONSCRIPT_SOLDIER && Math.random() < (selectedTalent.effect.workBonusChance || 0)) {
+                        const bonus = Math.round(earnings * (0.1 + Math.random() * 0.15)); 
+                        earnings += bonus;
+                        logEvent(`憑藉你的商業頭腦，你獲得了一筆額外獎金 $${bonus.toLocaleString()}！`, 'good');
+                    }
+                    
+                    money += Math.round(earnings); 
+                    decreaseHealth(healthDec); 
+                    decreaseHappiness(happinessDec);
+
+                    if (occupation !== OCCUPATIONS.CONSCRIPT_SOLDIER && !POLITICAL_CAREER.includes(occupation)) { // Political promotions are handled by events
+                        let promotionChance = 0.03 + (intelligence / 1500) + (selectedTalent?.effect?.promotionBoost || 0) + (yearsInCurrentJob / 70) + (luck / 1000) + (developerModeActive ? devOverrides.promotionChance : 0);
+                        if (selectedFamilyBg.id === 'wealthy') promotionChance += 0.02; 
+
+                        let nextOccupation = null;
+                        if (occupation === OCCUPATIONS.TEACHER && educationLevel >= EDUCATION_STAGES.indexOf("大學畢業") && yearsInCurrentJob >= 4 && Math.random() < promotionChance + 0.07) nextOccupation = OCCUPATIONS.HEAD_TEACHER;
+                        else if (occupation === OCCUPATIONS.HEAD_TEACHER && educationLevel >= EDUCATION_STAGES.indexOf("碩士畢業") && yearsInCurrentJob >= 6 && Math.random() < promotionChance + 0.05) nextOccupation = OCCUPATIONS.PRINCIPAL;
+                        else if (occupation === OCCUPATIONS.ENGINEER_JUNIOR && educationLevel >= EDUCATION_STAGES.indexOf("大學畢業") && yearsInCurrentJob >= 5 && Math.random() < promotionChance + 0.04) nextOccupation = OCCUPATIONS.ENGINEER_SENIOR;
+                        else if (occupation === OCCUPATIONS.ATHLETE_AMATEUR && health > 75 && yearsInCurrentJob >= 3 && Math.random() < promotionChance + 0.12) nextOccupation = OCCUPATIONS.ATHLETE_PROFESSIONAL;
+                        else if (occupation === OCCUPATIONS.ARTIST_ASPIRING && appearance > 65 && happiness > 55 && yearsInCurrentJob >= 4 && Math.random() < promotionChance + 0.06) nextOccupation = OCCUPATIONS.ARTIST_FAMOUS;
+                        else if (occupation === OCCUPATIONS.FARMER_SMALL && money > 40000 && yearsInCurrentJob >= 6 && Math.random() < promotionChance + 0.02) nextOccupation = OCCUPATIONS.FARMER_LARGE_SCALE;
+                        else if (occupation === OCCUPATIONS.ENTREPRENEUR_NOVICE && money > 70000 && intelligence > 65 && yearsInCurrentJob >= 4 && Math.random() < promotionChance + 0.12) nextOccupation = OCCUPATIONS.ENTREPRENEUR_ESTABLISHED;
+                        else if ( (occupation === OCCUPATIONS.ENTRY_LEVEL || occupation === OCCUPATIONS.SERVICE_ENTRY || occupation === OCCUPATIONS.RETAIL_STAFF || occupation === OCCUPATIONS.TECH_TRAINEE) && educationLevel >= EDUCATION_STAGES.indexOf("專科畢業") && yearsInCurrentJob >= 4 && Math.random() < promotionChance) nextOccupation = OCCUPATIONS.MID_LEVEL;
+                        else if ( (occupation === OCCUPATIONS.MID_LEVEL || occupation === OCCUPATIONS.TECHNICIAN || occupation === OCCUPATIONS.DESIGNER) && educationLevel >= EDUCATION_STAGES.indexOf("大學畢業") && yearsInCurrentJob >= 5 && Math.random() < promotionChance) nextOccupation = OCCUPATIONS.HIGH_LEVEL;
+                        
+                        if (nextOccupation && nextOccupation !== occupation) {
+                            logEvent(`恭喜！由於你的努力與機運，你從 ${occupation} 晉升為 ${nextOccupation}！`, 'good');
+                            lifeMilestones.push(`在 ${age} 歲時，從 ${occupation} 晉升為 ${nextOccupation}。`);
+                            occupation = nextOccupation;
+                            yearsInCurrentJob = 0;
+                            happiness += 20;
+                            careerSuccessFactor += 1.5;
+                            promotionOccurred = true;
+                        }
+                    }
+
+                    return { advanceYear: true, earnings: Math.round(earnings), outcomeType: outcomeType, promotion: promotionOccurred };
+                },
+                condition: () => age >= 16 && age < 65 && occupation && ![OCCUPATIONS.STUDENT, OCCUPATIONS.UNEMPLOYED, OCCUPATIONS.RETIRED].includes(occupation) && !inMilitaryService
+            },
+            militaryDrill: {
+                name: "嚴格操演",
+                description: "投入高強度的訓練，可能提升表現但會更疲勞。",
+                effect: () => {
+                    let outcomeType = 'military_drill_normal';
+                    const rand = Math.random();
+                    decreaseHealth(4 + Math.floor(Math.random() * 3));
+                    decreaseHappiness(3 + Math.floor(Math.random() * 2));
+
+                    if (rand < (0.25 + intelligence/800 + luck/1000)) {
+                        promotionPoints += 2;
+                        happiness += 2;
+                        logEvent("你在演習中反應迅速，獲得讚賞。晉升積分+2。", "good");
+                        outcomeType = 'military_drill_good';
+                    } else if (rand > 0.85) {
+                        promotionPoints -= 1;
+                        decreaseHealth(2);
+                        decreaseHappiness(3);
+                        logEvent("操演時發生失誤，你受到了懲罰。晉升積分-1。", "bad");
+                        outcomeType = 'military_drill_bad';
+                    }
+                    return { advanceYear: true, outcomeType: outcomeType };
+                },
+                condition: () => inMilitaryService
+            },
+            militaryLeisure: {
+                name: "營區休閒",
+                description: "在營站消費或和同袍打發時間，恢復心情。",
+                cost: () => 50,
+                effect: () => {
+                    const cost = gameActions.militaryLeisure.cost();
+                    if (money < cost) {
+                        showSimpleModal("資金不足", "你連在營站買零食的錢都沒有...");
+                        return { advanceYear: true, outcomeType: 'no_money' };
+                    }
+                    money -= cost;
+                    happiness += 5 + Math.floor(Math.random() * 4);
+                    social += 1 + Math.floor(Math.random() * 2);
+                    logEvent("你和同袍在營站聊天打屁，度過了輕鬆的時光。", "good");
+                    return { advanceYear: true, outcomeType: 'military_leisure' };
+                },
+                condition: () => inMilitaryService
+            },
+            specialtyTraining: {
+                name: "申請專長訓",
+                description: "嘗試學習一項軍中專長，可能對未來有幫助。",
+                effect: async () => {
+                    gamePaused = true;
+                    const choice = await showChoiceModal("專長訓練", "你想申請哪種專長訓？（需要通過智力與運氣檢定）", [
+                        { text: "通信兵", value: "communications" },
+                        { text: "駕駛兵", value: "driver" },
+                        { text: "醫務兵", value: "medic" }
+                    ]);
+
+                    if (messageModalEl.classList.contains('hidden')) gamePaused = false;
+                    
+                    let outcomeType = 'military_specialty_fail';
+                    if (choice && choice !== 'ignore') {
+                        const successChance = 0.4 + (intelligence / 300) + (luck / 400);
+                        if (Math.random() < successChance) {
+                            militarySpecialty = choice;
+                            happiness += 10;
+                            intelligence += 1;
+                            logEvent(`恭喜！你成功通過甄選，成為一名${choice === 'communications' ? '通信兵' : choice === 'driver' ? '駕駛兵' : '醫務兵'}！`, 'good');
+                            lifeMilestones.push(`在 ${age} 歲的軍旅生涯中，你學會了「${choice === 'communications' ? '通信' : choice === 'driver' ? '駕駛' : '醫務'}」專長。`);
+                            outcomeType = 'military_specialty_success';
+                        } else {
+                            decreaseHappiness(5);
+                            logEvent("可惜，你的申請未被通過，只好繼續當個步槍兵。", 'bad');
+                        }
+                        return { advanceYear: true, outcomeType: outcomeType };
+                    }
+                    return { advanceYear: false }; // User cancelled
+                },
+                condition: () => inMilitaryService && !militarySpecialty
+            },
+            findJob: { 
+                name: "職涯輔導 ✨", 
+                description: "尋求專家指引，或隨機尋找一份工作。", 
+                isAI: true, 
+                effect: async (buttonEl) => {
+                    if (age < 16) { await showSimpleModal("年齡限制", "你必須年滿16歲才能找工作。"); return { advanceYear: false }; }
+                    if (occupation && occupation !== OCCUPATIONS.UNEMPLOYED && occupation !== OCCUPATIONS.STUDENT) {
+                         await showSimpleModal("已有工作", `你目前是 ${occupation}。若要換工作，此版本需先待業。`); return { advanceYear: false };
+                    }
+
+                    gamePaused = true; 
+                    showLoading();
+                    const prompt = `我是一位人生模擬遊戲中的角色。我今年 ${age} 歲，學歷 ${EDUCATION_STAGES[educationLevel]}，職業 ${occupation || '待業'}，金錢 $${money.toLocaleString()}，健康 ${health}，快樂 ${happiness}，智力 ${intelligence}，顏值 ${appearance}，運氣 ${luck}，家境 ${selectedFamilyBg.name}。請以一位資深職涯顧問的身份，用繁體中文提供一個包含 "introductory_text" (簡短開場白，約20-30字) 和 "career_suggestions" (一個包含2到3個職業建議的陣列) 的JSON物件。每個建議物件應包含 "id" (大寫英文蛇形命名，符合遊戲內定義的職業，如 SERVICE_ENTRY, TECHNICIAN, DESIGNER, PROFESSOR, ENTREPRENEUR_STARTUP), "name" (繁體中文職業名稱), 和 "description" (繁體中文簡短描述，約20-40字，可提及此職業可能提升的屬性或好處)。請根據我的現狀推薦。`;
+                    
+                    const expertResponse = await callGeminiAPI(prompt, buttonEl, careerSuggestionsSchema); 
+                    hideLoading();
+                    let choiceResult = null;
+
+                    if (expertResponse && expertResponse.career_suggestions && expertResponse.career_suggestions.length > 0) {
+                        choiceResult = await showCareerAdviceModal("✨ 專家職涯建議", expertResponse.introductory_text, expertResponse.career_suggestions); 
+                    } else {
+                        await showSimpleModal("🤖 建議系統忙碌中", "專家目前無法提供職業建議，將嘗試隨機尋找工作。"); 
+                        choiceResult = { choice: 'random' };
+                    }
+                    
+                    if (messageModalEl.classList.contains('hidden') && gamePaused) gamePaused = false; 
+
+                    if (choiceResult && choiceResult.choice === 'ai_suggestion') { 
+                        const jobObtained = setPlayerOccupation(choiceResult.id, choiceResult.name);
+                        return { advanceYear: true, actionType: 'findJob_expert', jobObtained: jobObtained, chosenCareerName: choiceResult.name, newOccupation: occupation }; 
+                    } else if (choiceResult && choiceResult.choice === 'random') {
+                        const jobObtained = attemptToFindJob(); 
+                        return { advanceYear: true, actionType: 'findJob_random', jobObtained: jobObtained, newOccupation: occupation };
+                    } else if (choiceResult && choiceResult.choice === 'close_only') {
+                        return { advanceYear: false }; 
+                    }
+                    const jobObtained = attemptToFindJob();
+                    return { advanceYear: true, actionType: 'findJob_random_fallback', jobObtained: jobObtained, newOccupation: occupation };
+                },
+                condition: () => age >= 16 && age < 65 && (occupation === OCCUPATIONS.UNEMPLOYED || occupation === OCCUPATIONS.STUDENT || occupation === null) && !inMilitaryService
+            },
+            enterPolitics: { 
+                name: "參選民意代表",
+                description: "從基層開始參與公共事務，競選公職。需要金錢、人脈與智慧。",
+                effect: async () => {
+                    const campaignCost = 20000;
+                    gamePaused = true;
+                    const choice = await showChoiceModal(
+                        "踏入政壇",
+                        `你決心投身政治，第一步是競選市民代表。這需要一筆 ${campaignCost.toLocaleString()} 元的競選經費，並且有失敗的風險。確定要參選嗎？`,
+                        [
+                            { text: `投入競選 (花費 $${campaignCost.toLocaleString()})`, value: 'run' },
+                            { text: "再考慮一下", value: 'wait' }
+                        ]
+                    );
+
+                    if (messageModalEl.classList.contains('hidden') && gamePaused) gamePaused = false;
+
+                    if (choice === 'run') {
+                        if (money < campaignCost) {
+                            logEvent("你雄心勃勃想參選，卻發現連競選保證金都付不起。", 'bad');
+                            return { advanceYear: true, outcomeType: 'no_money' };
+                        }
+                        money -= campaignCost;
+                        
+                        let successChance = 0.35 + (social / 300) + (intelligence / 450) + (luck / 400) + (appearance / 800);
+                        if(selectedTalent.id === 'born_leader') successChance += 0.1;
+                        if(selectedFamilyBg.id === 'wealthy') successChance += 0.05;
+
+                        if (Math.random() < successChance) {
+                            occupation = OCCUPATIONS.CITY_REPRESENTATIVE;
+                            happiness += 25;
+                            yearsInCurrentJob = 0;
+                            yearsLeftInTerm = TERM_LIMITS[OCCUPATIONS.CITY_REPRESENTATIVE]; // Set term
+                            careerSuccessFactor += 1.5;
+                            logEvent(`恭喜！你成功當選市民代表，開啟了你的政治生涯！任期 ${yearsLeftInTerm} 年。`, 'good');
+                            lifeMilestones.push(`在 ${age} 歲時，成功當選市民代表，正式踏入政壇。`);
+                        } else {
+                            decreaseHappiness(20);
+                            logEvent("競選失敗...你投入的大量資金付諸流水，還成為了鄰里的笑柄。", 'bad');
+                            lifeMilestones.push(`在 ${age} 歲時，首次參選市民代表但落選了。`);
+                        }
+                        return { advanceYear: true, outcomeType: 'election_result' };
+                    }
+                    return { advanceYear: false };
+                },
+                condition: () => age > 22 && educationLevel >= 4 && money > 20000 && social > 45 && intelligence > 40 && !inMilitaryService && !POLITICAL_CAREER.includes(occupation)
+            },
+            entrepreneurship: { 
+                name: "創業輔導 ✨",
+                description: "尋求創業點子，開啟自己的事業版圖！",
+                isAI: true, 
+                effect: async (buttonEl) => {
+                    gamePaused = true;
+                    showLoading();
+                    const prompt = `我是一位人生模擬遊戲中的角色，考慮創業。我今年 ${age} 歲，學歷 ${EDUCATION_STAGES[educationLevel]}，金錢 $${money.toLocaleString()}，健康 ${health}，快樂 ${happiness}，智力 ${intelligence}，顏值 ${appearance}，運氣 ${luck}，家境 ${selectedFamilyBg.name}。請以一位創業導師的身份，用繁體中文提供一個包含 "introductory_text" (簡短開場白，約20-30字) 和 "business_ideas" (一個包含2到3個創業點子的陣列) 的JSON物件。每個點子物件應包含 "id" (大寫英文蛇形命名，如 ONLINE_STORE, TECH_SERVICE), "name" (繁體中文點子名稱), "description" (繁體中文簡短描述，約20-40字), "cost" (預估初始成本，數字), "success_chance_base" (基礎成功率，0.0到1.0的小數), "success_reward_multiplier" (成功後回報倍數，相對於成本), "failure_penalty_multiplier" (失敗後損失倍數，相對於成本，通常是1表示損失全部投入)。`;
+                    
+                    const businessAdvice = await callGeminiAPI(prompt, buttonEl, businessIdeasSchema);
+                    hideLoading();
+                    let choiceResult = null;
+
+                    if (businessAdvice && businessAdvice.business_ideas && businessAdvice.business_ideas.length > 0) {
+                        modalContentContainerEl.className = 'modal-content-suggestions'; 
+                        modalTitleEl.textContent = "💡 創業點子";
+                        let htmlContent = `<p class="mb-4">${businessAdvice.introductory_text.replace(/\n/g, '<br>')}</p>`;
+                        htmlContent += '<div class="space-y-3">';
+
+                        businessAdvice.business_ideas.forEach((idea, index) => {
+                            htmlContent += `
+                                <div>
+                                    <h4 class="font-semibold text-sky-600">${index + 1}. ${idea.name}</h4>
+                                    <p class="text-sm text-slate-600 ml-4">${idea.description}</p>
+                                    <p class="text-xs text-slate-500 ml-4">成本: $${idea.cost.toLocaleString()}, 成功率(基礎): ${Math.round(idea.success_chance_base*100)}%, 成功回報: ${idea.success_reward_multiplier}倍, 失敗損失: ${idea.failure_penalty_multiplier}倍</p>
+                                    <button data-idea-index="${index}" class="btn-suggestion venture-select">嘗試此點子！</button>
+                                </div>
+                            `;
+                        });
+                        htmlContent += '</div>';
+                        modalMessageAreaEl.innerHTML = htmlContent;
+                        modalButtonsAreaEl.innerHTML = ''; 
+
+                        const ignoreButton = document.createElement('button');
+                        ignoreButton.textContent = '忽略這些點子';
+                        ignoreButton.classList.add('btn-secondary', 'mt-4', 'w-full', 'sm:w-auto');
+                        ignoreButton.onclick = () => { if (modalResolve) modalResolve({ choice: 'ignore_ideas' }); closeModal(); };
+                        modalButtonsAreaEl.appendChild(ignoreButton);
+
+                        const justCloseButtonEnt = document.createElement('button');
+                        justCloseButtonEnt.textContent = '關閉視窗 (不行動)';
+                        justCloseButtonEnt.classList.add('btn', 'mt-4', 'w-full', 'sm:w-auto');
+                        justCloseButtonEnt.onclick = () => { if (modalResolve) modalResolve({ choice: 'close_only' }); closeModal(); };
+                        modalButtonsAreaEl.appendChild(justCloseButtonEnt);
+
+                        messageModalEl.classList.remove('hidden');
+                        
+                        choiceResult = await new Promise(resolve => { 
+                            modalResolve = resolve;
+                            modalMessageAreaEl.querySelectorAll('.venture-select').forEach(button => {
+                                button.onclick = (e) => {
+                                    const ideaIndex = parseInt(e.target.dataset.ideaIndex);
+                                    if (modalResolve) modalResolve({ choice: 'try_idea', idea: businessAdvice.business_ideas[ideaIndex] });
+                                    closeModal();
+                                };
+                            });
+                        });
+
+                    } else {
+                        await showSimpleModal("🤖 系統忙碌中", "創業導師目前沒有新的點子給你。");
+                        choiceResult = { choice: 'close_only' }; 
+                    }
+                    
+                    if (messageModalEl.classList.contains('hidden') && gamePaused) gamePaused = false;
+
+                    if (choiceResult && choiceResult.choice === 'try_idea') {
+                        currentBusinessVenture = choiceResult.idea; 
+                        if (money < currentBusinessVenture.cost) {
+                            logEvent(`你想嘗試創業點子「${currentBusinessVenture.name}」，但啟動資金不足 ($${currentBusinessVenture.cost.toLocaleString()})。`, 'bad');
+                            currentBusinessVenture = null; 
+                            return { advanceYear: true, outcomeType: 'entrepreneur_no_money' };
+                        }
+                        money -= currentBusinessVenture.cost;
+                        occupation = OCCUPATIONS.ENTREPRENEUR_NOVICE; 
+                        yearsInCurrentJob = 0;
+                        logEvent(`你投入了 $${currentBusinessVenture.cost.toLocaleString()} 開始了「${currentBusinessVenture.name}」的創業項目！`, 'neutral');
+                        lifeMilestones.push(`在 ${age} 歲時，投入 $${currentBusinessVenture.cost.toLocaleString()} 創立了「${currentBusinessVenture.name}」。`);
+                        return { advanceYear: true, outcomeType: 'entrepreneur_started', ventureName: currentBusinessVenture.name };
+                    } else if (choiceResult && choiceResult.choice === 'ignore_ideas') {
+                        logEvent("你仔細評估了創業點子，決定再觀望一下。", "neutral");
+                        return { advanceYear: true, outcomeType: 'entrepreneur_ignored_ideas' };
+                    }
+                    return { advanceYear: (choiceResult && choiceResult.choice !== 'close_only') }; 
+                },
+                condition: () => (occupation === OCCUPATIONS.ENTREPRENEUR_NOVICE || occupation === OCCUPATIONS.UNEMPLOYED || occupation === null || occupation === OCCUPATIONS.STUDENT) && age > 20 && money > 1000 && !inMilitaryService
+            },
+            invest: { 
+                name: "投資理財",
+                description: "將你的資金投入市場，尋求回報，但有風險。",
+                effect: async () => {
+                    gamePaused = true;
+                    const investmentChoices = [
+                        { text: "穩健型基金 (花費 $5,000)", value: "low_risk", cost: 5000, risk: 0.3, reward: 1.5, penalty: 0.9 },
+                        { text: "潛力股 (花費 $15,000)", value: "mid_risk", cost: 15000, risk: 0.5, reward: 2.5, penalty: 0.6 },
+                        { text: "新創公司 (花費 $50,000)", value: "high_risk", cost: 50000, risk: 0.7, reward: 5.0, penalty: 0.1 }
+                    ];
+
+                    const availableChoices = investmentChoices.filter(c => money >= c.cost);
+
+                    if (availableChoices.length === 0) {
+                        await showSimpleModal("資金不足", "你沒有足夠的資金進行任何一項投資。");
+                        return { advanceYear: false };
+                    }
+
+                    const choice = await showChoiceModal("選擇投資項目", "你想將資金投向何方？", availableChoices);
+                    
+                    if (messageModalEl.classList.contains('hidden') && gamePaused) gamePaused = false;
+
+                    if (choice) {
+                        const selectedInvestment = investmentChoices.find(c => c.value === choice);
+                        money -= selectedInvestment.cost;
+                        
+                        let successChance = (1 - selectedInvestment.risk) + (intelligence / 400) + (luck / 300) + (developerModeActive ? devOverrides.investmentChance : 0);
+                        if(selectedTalent.id === 'business_prodigy') successChance += 0.1;
+                        
+                        let outcomeType = 'investment_result';
+                        let investmentReturn = 0;
+
+                        if (Math.random() < successChance) {
+                            investmentReturn = Math.round(selectedInvestment.cost * selectedInvestment.reward);
+                            money += investmentReturn;
+                            happiness += 10;
+                            logEvent(`你的「${selectedInvestment.text.split(' ')[0]}」投資大獲成功！獲利 $${(investmentReturn - selectedInvestment.cost).toLocaleString()}！`, 'good');
+                            lifeMilestones.push(`在 ${age} 歲時，透過投資獲利 $${(investmentReturn - selectedInvestment.cost).toLocaleString()}。`);
+                        } else {
+                            investmentReturn = Math.round(selectedInvestment.cost * selectedInvestment.penalty);
+                            money += investmentReturn;
+                            decreaseHappiness(15);
+                            logEvent(`你的「${selectedInvestment.text.split(' ')[0]}」投資失利了... 損失 $${(selectedInvestment.cost - investmentReturn).toLocaleString()}。`, 'bad');
+                        }
+                        return { advanceYear: true, outcomeType: outcomeType };
+                    }
+                    return { advanceYear: false };
+                },
+                condition: () => money > 5000 && age > 22 && !inMilitaryService
+            },
+            lifeTurningPoint: { 
+                name: "✨ 人生轉捩點指引",
+                description: "在人生的十字路口，尋求導師的指引。",
+                isAI: true,
+                effect: async (buttonEl) => {
+                    gamePaused = true;
+                    showLoading();
+                    let basePrompt = `我的人生模擬器角色現在 ${age} 歲，健康 ${health}，快樂 ${happiness}，金錢 $${money.toLocaleString()}，學歷是 ${EDUCATION_STAGES[educationLevel]}，目前的職業是 ${occupation || '無'}，智力 ${intelligence}，顏值 ${appearance}，運氣 ${luck}，家境 ${selectedFamilyBg.name}，天賦 ${selectedTalent.name}。我正處於一個人生轉捩點（或情緒低谷）。請扮演一位人生導師，用繁體中文提供一個包含 "introductory_text" (簡短開場白，約20-30字) 和 "life_paths" (一個包含2到3個人生道路建議的陣列) 的JSON物件。每個建議物件應包含 "id" (大寫英文蛇形命名，如 CAREER_CHANGE, FURTHER_STUDY, SPIRITUAL_JOURNEY), "name" (繁體中文路徑名稱), "description" (繁體中文簡短描述，約30-50字), "cost" (可選的初始金錢花費，數字，若無則為0或省略), "potential_positive" (此選擇可能的正面影響描述), "potential_negative" (此選擇可能的負面影響或風險描述)。您的建議必須高度相關於我提供的所有個人狀況，並為我量身打造。`;
+                    
+                    const guidance = await callGeminiAPI(basePrompt, buttonEl, lifePathsSchema);
+                    hideLoading();
+                    let choiceResult = null;
+
+                    if (guidance && guidance.life_paths && guidance.life_paths.length > 0) {
+                        modalContentContainerEl.className = 'modal-content-suggestions'; 
+                        modalTitleEl.textContent = "✨ 人生轉捩點";
+                        let htmlContent = `<p class="mb-4">${guidance.introductory_text.replace(/\n/g, '<br>')}</p>`;
+                        htmlContent += '<div class="space-y-3">';
+
+                        guidance.life_paths.forEach((path, index) => {
+                            htmlContent += `
+                                <div class="p-3 border rounded-md bg-slate-50">
+                                    <h4 class="font-semibold text-sky-700">${index + 1}. ${path.name}</h4>
+                                    <p class="text-sm text-slate-600 ml-2">${path.description}</p>
+                                    ${path.cost ? `<p class="text-xs text-red-500 ml-2">預計花費: $${path.cost.toLocaleString()}</p>` : ''}
+                                    <p class="text-xs text-green-600 ml-2">可能正面影響: ${path.potential_positive}</p>
+                                    <p class="text-xs text-amber-600 ml-2">可能負面影響: ${path.potential_negative}</p>
+                                    <button data-path-id="${path.id}" data-path-name="${path.name}" data-path-cost="${path.cost || 0}" class="btn-suggestion venture-select mt-1">選擇這條路</button>
+                                </div>
+                            `;
+                        });
+                        htmlContent += '</div>';
+                        modalMessageAreaEl.innerHTML = htmlContent;
+                        modalButtonsAreaEl.innerHTML = ''; 
+
+                        const ignoreButton = document.createElement('button');
+                        ignoreButton.textContent = '維持現狀';
+                        ignoreButton.classList.add('btn-secondary', 'mt-4', 'w-full', 'sm:w-auto');
+                        ignoreButton.onclick = () => { if (modalResolve) modalResolve({ choice: 'stay_course' }); closeModal(); };
+                        modalButtonsAreaEl.appendChild(ignoreButton);
+
+                        const justCloseButtonEnt = document.createElement('button');
+                        justCloseButtonEnt.textContent = '關閉視窗 (暫不決定)';
+                        justCloseButtonEnt.classList.add('btn', 'mt-4', 'w-full', 'sm:w-auto');
+                        justCloseButtonEnt.onclick = () => { if (modalResolve) modalResolve({ choice: 'close_only' }); closeModal(); };
+                        modalButtonsAreaEl.appendChild(justCloseButtonEnt);
+
+                        messageModalEl.classList.remove('hidden');
+                        
+                        choiceResult = await new Promise(resolve => { 
+                            modalResolve = resolve;
+                            modalMessageAreaEl.querySelectorAll('.venture-select').forEach(button => {
+                                button.onclick = (e) => {
+                                    const pathId = e.target.dataset.pathId;
+                                    const pathName = e.target.dataset.pathName;
+                                    const pathCost = parseInt(e.target.dataset.pathCost);
+                                    if (modalResolve) modalResolve({ choice: 'chose_path', id: pathId, name: pathName, cost: pathCost });
+                                    closeModal();
+                                };
+                            });
+                        });
+                    } else {
+                        await showSimpleModal("🤖 導師沉思中", "人生導師目前沒有特別的指引給你，或許順其自然也是一種選擇。");
+                        choiceResult = { choice: 'close_only' };
+                    }
+
+                    if (messageModalEl.classList.contains('hidden') && gamePaused) gamePaused = false;
+
+                    if (choiceResult && choiceResult.choice === 'chose_path') {
+                        logEvent(`在人生的十字路口，你選擇了「${choiceResult.name}」這條道路。`, 'expert_advice');
+                        lifeMilestones.push(`在 ${age} 歲時，面臨人生轉捩點，並選擇了「${choiceResult.name}」。`);
+                        if (choiceResult.cost && money < choiceResult.cost) {
+                            logEvent(`但你發現自己沒有足夠的資金 ($${choiceResult.cost.toLocaleString()})去實踐這個選擇。`, 'bad');
+                            return { advanceYear: true, outcomeType: 'life_path_no_money' };
+                        }
+                        if(choiceResult.cost) money -= choiceResult.cost;
+                        
+                        if (choiceResult.id === 'CAREER_CHANGE' && occupation) {
+                            logEvent("你決定轉換跑道，重新尋找方向。", "neutral");
+                            occupation = OCCUPATIONS.UNEMPLOYED; 
+                            happiness += 5;
+                        } else if (choiceResult.id === 'FURTHER_STUDY' && educationLevel < EDUCATION_STAGES.length -1) {
+                            logEvent("你決定重返校園，繼續深造。", "neutral");
+                            if (gameActions.study.condition()) gameActions.study.effect(); 
+                            else logEvent("但似乎目前不適合學習。", "bad");
+                        } else if (choiceResult.id === 'SPIRITUAL_JOURNEY') {
+                            logEvent("你踏上了一段探索內心平靜的旅程。", "neutral");
+                            happiness += 20; health += 5; money -= 500; social -=5; 
+                        } else if (choiceResult.id === 'START_BUSINESS_SMALL') {
+                            logEvent("你決定小試牛刀，開始一個小型創業項目。", "good");
+                            occupation = OCCUPATIONS.ENTREPRENEUR_NOVICE; yearsInCurrentJob = 0; money -= 2000; happiness += 10; social += 5;
+                        } 
+                        return { advanceYear: true, outcomeType: 'life_path_chosen', pathName: choiceResult.name };
+                    } else if (choiceResult && choiceResult.choice === 'stay_course') {
+                        logEvent("你決定維持現狀，繼續目前的生活。", "neutral");
+                        return { advanceYear: true, outcomeType: 'life_path_stayed' };
+                    }
+                    return { advanceYear: (choiceResult && choiceResult.choice !== 'close_only') };
+                },
+                condition: () => (age === 30 || age === 40 || age === 50 || lowHappinessStreak >= 2) && age > 0 && !inMilitaryService
+            },
+            rest: { 
+                name: "休息",
+                description: "恢復健康，但可能有點無聊。",
+                effect: () => {
+                    let outcomeType = 'rest_normal';
+                    const rand = Math.random();
+                    health += 10; 
+
+                    if (consecutiveRestCount >= 2 && rand < 0.4) {
+                        decreaseHappiness(3 + consecutiveRestCount); 
+                        health += 5; 
+                        outcomeType = 'rest_too_much';
+                    } else if (rand < 0.6) { 
+                        decreaseHappiness(1);
+                        outcomeType = 'rest_good';
+                    } else if (rand < 0.85) { 
+                        if (Math.random() > 0.5) happiness +=2; else decreaseHappiness(2);
+                        outcomeType = 'rest_dream';
+                    } else { 
+                        decreaseHappiness(4);
+                        outcomeType = 'rest_unproductive';
+                    }
+                    return { advanceYear: true, outcomeType: outcomeType };
+                },
+                condition: () => true 
+            }
+        };
+
+        function attemptToFindJob() { 
+            let currentLuckFactor = Math.random() + (luck / 500) + (selectedFamilyBg?.effect?.opportunityFactor || 0); 
+            let found = false;
+            let jobCategoryChance = educationLevel * 0.1 + intelligence * 0.005; 
+            
+            if (selectedFamilyBg.id === 'wealthy') {
+                jobCategoryChance += 0.15; 
+                currentLuckFactor += 0.1; 
+                if (Math.random() < (0.25 + luck/600) && educationLevel >= EDUCATION_STAGES.indexOf("大學畢業")) { 
+                    const goodJobs = [OCCUPATIONS.MID_LEVEL, OCCUPATIONS.HIGH_LEVEL, OCCUPATIONS.ENTREPRENEUR_NOVICE];
+                     if (educationLevel >= EDUCATION_STAGES.indexOf("碩士畢業")) goodJobs.push(OCCUPATIONS.PROFESSOR);
+                    occupation = goodJobs[Math.floor(Math.random() * goodJobs.length)];
+                    found = true;
+                }
+            }
+            
+            if (!found) { 
+                if (jobCategoryChance + currentLuckFactor > 0.9 && educationLevel >= EDUCATION_STAGES.indexOf("博士畢業")) {
+                    occupation = OCCUPATIONS.PROFESSOR; found = true;
+                } else if (jobCategoryChance + currentLuckFactor > 0.85 && educationLevel >= EDUCATION_STAGES.indexOf("碩士畢業")) { 
+                    occupation = OCCUPATIONS.HIGH_LEVEL; found = true;
+                } else if (jobCategoryChance + currentLuckFactor > 0.7 && educationLevel >= EDUCATION_STAGES.indexOf("大學畢業")) { 
+                     occupation = Math.random() > 0.4 ? OCCUPATIONS.MID_LEVEL : (Math.random() > 0.5 ? OCCUPATIONS.CIVIL_SERVANT : OCCUPATIONS.ENGINEER_JUNIOR) ; found = true;
+                } else if (jobCategoryChance + currentLuckFactor > 0.5 && educationLevel >= EDUCATION_STAGES.indexOf("專科畢業")) { 
+                     occupation = Math.random() > 0.5 ? OCCUPATIONS.DESIGNER : OCCUPATIONS.TECHNICIAN; found = true;
+                } else if (currentLuckFactor > 0.35) { 
+                    const entryJobs = [OCCUPATIONS.ENTRY_LEVEL, OCCUPATIONS.SERVICE_ENTRY, OCCUPATIONS.RETAIL_STAFF, OCCUPATIONS.TECH_TRAINEE, OCCUPATIONS.FARMER_SMALL, OCCUPATIONS.ATHLETE_AMATEUR, OCCUPATIONS.ARTIST_ASPIRING, OCCUPATIONS.ENTREPRENEUR_NOVICE];
+                    if (appearance > 65 && Math.random() > 0.4) entryJobs.push(OCCUPATIONS.CONTENT_CREATOR);
+                    occupation = entryJobs[Math.floor(Math.random() * entryJobs.length)];
+                    found = true;
+                } else {
+                    occupation = OCCUPATIONS.UNEMPLOYED; found = false;
+                }
+            }
+
+            if(found) {
+                happiness += 5;
+                yearsInCurrentJob = 0; 
+                lifeMilestones.push(`在 ${age} 歲時，找到了工作：${occupation}。`);
+                if ([OCCUPATIONS.HIGH_LEVEL, OCCUPATIONS.PROFESSOR, OCCUPATIONS.ENTREPRENEUR_ESTABLISHED, OCCUPATIONS.PRINCIPAL, OCCUPATIONS.ATHLETE_PROFESSIONAL, OCCUPATIONS.ARTIST_FAMOUS, OCCUPATIONS.FARMER_LARGE_SCALE, OCCUPATIONS.FAMILY_BUSINESS_HEIR].includes(occupation)) careerSuccessFactor += 2;
+                else if ([OCCUPATIONS.MID_LEVEL, OCCUPATIONS.CIVIL_SERVANT, OCCUPATIONS.DESIGNER, OCCUPATIONS.TECHNICIAN, OCCUPATIONS.ENGINEER_SENIOR, OCCUPATIONS.HEAD_TEACHER].includes(occupation)) careerSuccessFactor +=1;
+            } else {
+                decreaseHappiness(5);
+            }
+            return found;
+        }
+
+        function updateActions() { 
+            actionsEl.innerHTML = '';
+            if (inMilitaryService) { 
+                const militaryActions = ['militaryDrill', 'militaryLeisure'];
+                if (!militarySpecialty) { // Only show training if no specialty yet
+                    militaryActions.push('specialtyTraining');
+                }
+                militaryActions.push('rest'); // always allow rest
+
+                militaryActions.forEach(actionKey => {
+                    const action = gameActions[actionKey];
+                    if (action.condition()) {
+                        const button = document.createElement('button');
+                        button.textContent = action.name;
+                        if (actionKey === 'rest') {
+                            button.classList.add('btn');
+                        } else {
+                            button.classList.add('btn-secondary');
+                        }
+                        button.title = action.description;
+                        button.onclick = async () => {
+                            if (gameOver || gamePaused) return;
+                            const result = await action.effect(button);
+                            if (result && result.advanceYear === false) {
+                                if (messageModalEl.classList.contains('hidden') && gamePaused) gamePaused = false;
+                                return;
+                            }
+                            if (result !== false) {
+                                if (!gamePaused) {
+                                    await advanceYear(actionKey, result);
+                                }
+                            }
+                        };
+                        actionsEl.appendChild(button);
+                    }
+                });
+
+            } else { 
+                for (const actionKey in gameActions) {
+                    if (actionKey === 'militaryTraining' || actionKey === 'militaryDrill' || actionKey === 'militaryLeisure' || actionKey === 'specialtyTraining') continue; 
+                    const action = gameActions[actionKey];
+                    if (action.condition()) {
+                        const button = document.createElement('button');
+                        button.textContent = action.name;
+                        if (action.isAI) button.classList.add('btn-expert'); 
+                        else if (actionKey === 'study' || actionKey === 'play') button.classList.add('btn-secondary');
+                        else button.classList.add('btn');
+                        button.title = action.description;
+                        
+                        button.onclick = async () => { 
+                            if (gameOver || gamePaused) return;
+                            const result = await action.effect(button);
+                            if (result && result.advanceYear === false) {
+                                if (messageModalEl.classList.contains('hidden') && gamePaused) gamePaused = false;
+                                return; 
+                            }
+                            if (result !== false ) { 
+                                if (!gamePaused) { 
+                                    await advanceYear(actionKey, result); 
+                                } else {
+                                    console.warn("Game is paused after action, year not advanced yet. Action:", actionKey);
+                                }
+                            }
+                        };
+                        actionsEl.appendChild(button);
+                    }
+                }
+            }
+        }
+        
+        async function advanceYear(actionKey, actionResult) { 
+            if (gameOver || gamePaused) return; 
+            const previousEducationLevel = educationLevel; 
+
+            if (actionKey === 'rest') consecutiveRestCount++;
+            else consecutiveRestCount = 0; 
+            age++; 
+
+            // Military promotion check
+            if (inMilitaryService && promotionPoints >= 5 && militaryRank < MILITARY_RANKS.length - 1) {
+                militaryRank++;
+                promotionPoints = 0; // Reset points
+                happiness += 8;
+                logEvent(`表現優異！你晉升為 ${MILITARY_RANKS[militaryRank]}！`, 'good');
+                lifeMilestones.push(`在軍中，你晉升為 ${MILITARY_RANKS[militaryRank]}。`);
+            }
+
+
+            if (actionKey && actionResult && actionResult.outcomeType) {
+                switch(actionResult.outcomeType) {
+                    case 'study_levelup': logEvent(`經過一番苦讀，你成功提升學歷至 ${EDUCATION_STAGES[educationLevel]}！真是太棒了！`, 'good'); break;
+                    case 'study_good_progress': logEvent("你花時間學習，感覺茅塞頓開，知識儲備更豐富了。", 'good'); break;
+                    case 'study_generic_progress': logEvent("你花時間學習，感覺有所收穫。", 'neutral'); break;
+                    case 'study_setback': logEvent("學習時遇到瓶頸，讓你有些沮喪，但還是學到了一些東西。", 'bad'); break;
+                    case 'study_phd_continuous': logEvent("你已經是博士了，持續鑽研學術，感覺智慧又提升了一些。", 'neutral'); break;
+                    case 'study_too_young': logEvent("雖然還不能正式上學，但你透過玩樂也學到不少東西！", 'neutral'); break;
+                    case 'no_money': logEvent("你想做點什麼，但發現口袋空空，只好作罷。", 'bad'); break;
+                    
+                    case 'play_great_social': if(actionResult.socialEventText) logEvent(actionResult.socialEventText, 'expert_advice'); else logEvent("這次社交活動非常成功！", 'good'); break;
+                    case 'play_bad_social': if(actionResult.socialEventText) logEvent(actionResult.socialEventText, 'expert_advice'); else logEvent("社交場合發生了一些不愉快。", 'bad'); break;
+                    case 'play_neutral_social': if(actionResult.socialEventText) logEvent(actionResult.socialEventText, 'expert_advice'); else logEvent("參加了一場普通的社交活動。", 'neutral'); break;
+                    case 'play_fallback_uneventful': break;
+                    case 'play_very_fun': logEvent("你度過了一段極其愉快的時光，真是太棒了！所有煩惱都煙消雲散。", 'good'); break; 
+                    case 'play_fun': logEvent("玩樂讓你放鬆了不少，但好像花了不少錢。", 'good'); break; 
+                    case 'play_awkward': logEvent("這次玩樂有點尷尬，沒有想像中開心。", 'bad'); break; 
+                    case 'play_mishap_or_boring': if (Math.random() > 0.5) logEvent("這次玩樂普普通通，沒有特別開心也沒有不開心。", 'neutral'); else logEvent("玩得太嗨，不小心受了點小傷，下次要注意安全。", 'bad'); break; 
+
+                    case 'work_excellent_day': logEvent(`今天工作表現絕佳，超額完成任務，獲得了 $${actionResult.earnings.toLocaleString()} 的豐厚薪水與成就感！`, 'good'); break;
+                    case 'work_good_day': logEvent(`今天工作表現不錯，獲得了 $${actionResult.earnings.toLocaleString()} 的薪水！`, 'good'); break;
+                    case 'work_normal_day': logEvent(`你努力工作，賺取了 $${actionResult.earnings.toLocaleString()} 的薪水。`, 'neutral'); break;
+                    case 'work_tough_day': logEvent(`今天工作不太順利，但還是堅持完成了，薪水 $${actionResult.earnings.toLocaleString()}。`, 'bad'); break;
+                    case 'work_bad_day': logEvent(`工作上出了點差錯，讓你有些懊惱，薪水也少了點，只有 $${actionResult.earnings.toLocaleString()}。`, 'bad'); break;
+                    case 'work_terrible_day': logEvent(`今天工作一團糟，差點被開除，薪水 $${actionResult.earnings.toLocaleString()}，心情跌落谷底。`, 'bad'); break;
+                    case 'too_young_to_work': logEvent("你還太小，不能工作，只好先玩樂一下。", 'neutral'); break;
+                    case 'student_cannot_work_fulltime': logEvent("身為學生，你還是以學業為重，打工的事以後再說吧。", 'neutral'); break;
+                    case 'unemployed_no_work': logEvent("你目前待業中，得先找到工作才能開始賺錢。", 'neutral'); break;
+                    case 'no_work_definition': logEvent(`你嘗試在 ${occupation || '未知領域'} 工作，但似乎沒有明確的任務。`, 'neutral'); break;
+                    case 'rest_good': logEvent("你充分休息，感覺好多了。", 'good'); break;
+                    case 'rest_too_much': logEvent("你已經連續休息太久了，感覺快發霉了！", 'bad'); break;
+                    case 'rest_dream': logEvent(Math.random() > 0.5 ? "睡夢中，你夢到了一些開心的事情，醒來心情不錯。" : "你做了個奇怪的夢，醒來後心情有點複雜。", 'neutral'); break;
+                    case 'rest_unproductive': logEvent("雖然休息了，但總覺得無所事事，有點浪費時間。", 'bad'); break;
+                    case 'entrepreneur_started': logEvent(`你開始了「${actionResult.ventureName}」的創業項目，祝你好運！`, 'good'); break;
+                    case 'entrepreneur_no_money': logEvent(`你想嘗試創業，但啟動資金不足。`, 'bad'); break;
+                    case 'entrepreneur_ignored_ideas': logEvent("你仔細評估了創業點子，決定暫時觀望。", "neutral"); break;
+                    case 'yearly_reflection': if(actionResult.reflectionReceived) logEvent("聽完人生導師的年度省思，你感到若有所悟。", "expert_advice"); else logEvent("你想尋求年度省思，但導師似乎不在。", "neutral"); break;
+                    case 'life_path_chosen': logEvent(`你選擇了人生道路：「${actionResult.pathName}」。`, 'expert_advice'); break;
+                    case 'life_path_no_money': break;
+                    case 'life_path_stayed': logEvent("你決定維持目前的人生軌跡。", "neutral"); break;
+                    case 'news_event_log': if(actionResult.newsHeadline) logEvent(`國際快訊：「${actionResult.newsHeadline}」 ${actionResult.newsSummary || ''}`, 'neutral'); break;
+                    case 'military_routine': logEvent("軍中生活規律但也枯燥，你完成了今天的操課。", 'neutral'); break;
+                    case 'military_good_day': /* Already logged by action */ break;
+                    case 'military_bad_day': /* Already logged by action */ break;
+                    case 'military_drill_good': break;
+                    case 'military_drill_bad': break;
+                    case 'military_drill_normal': logEvent("你完成了今天的操演任務。", "neutral"); break;
+                    case 'military_leisure': break;
+                    case 'military_specialty_success': break;
+                    case 'military_specialty_fail': break;
+                    case 'investment_result': break; // Already logged in the action
+                    case 'election_result': break; // Already logged in the action
+                }
+            }
+            if (actionKey === 'findJob' && actionResult) {
+                 if (actionResult.actionType === 'findJob_expert') { 
+                    logEvent("專家職涯顧問給了你一些建議。", 'expert_advice'); 
+                    if (actionResult.jobObtained) logEvent(`你聽從專家建議，成功找到了工作：${actionResult.newOccupation}！`, 'good');
+                    else logEvent(`你嘗試聽從專家建議尋找 ${actionResult.chosenCareerName || '特定工作'}，但沒有成功。`, 'bad');
+                } else if (actionResult.actionType === 'findJob_random' || actionResult.actionType === 'findJob_random_fallback') {
+                    if(actionResult.actionType === 'findJob_random_fallback') logEvent("專家建議獲取失敗，進行隨機媒合。", 'neutral');
+                    if (actionResult.jobObtained) logEvent(`你找到了新的工作：${actionResult.newOccupation}！`, 'good');
+                    else logEvent("你努力尋找工作，但這次沒有成功。", 'bad');
+                }
+            } 
+            
+            if (currentBusinessVenture) {
+                let successChance = currentBusinessVenture.success_chance_base + (intelligence / 500) + (luck / 800) - (age / 1000); 
+                if (selectedTalent?.id === 'business_prodigy' && selectedTalent.effect.entrepreneurSuccessBoost) {
+                    successChance += selectedTalent.effect.entrepreneurSuccessBoost;
+                }
+                successChance = Math.max(0.05, Math.min(0.95, successChance)); 
+
+                if (Math.random() < successChance) {
+                    const profit = Math.round(currentBusinessVenture.cost * currentBusinessVenture.success_reward_multiplier);
+                    money += profit;
+                    happiness += 20;
+                    social += 5;
+                    logEvent(`你的創業項目「${currentBusinessVenture.name}」大獲成功！獲得利潤 $${profit.toLocaleString()}！`, 'good');
+                    lifeMilestones.push(`在 ${age} 歲時，創業項目「${currentBusinessVenture.name}」成功，獲利 $${profit.toLocaleString()}。`);
+                    if (occupation === OCCUPATIONS.ENTREPRENEUR_NOVICE && Math.random() < (0.4 + luck/600) ) {
+                         occupation = OCCUPATIONS.ENTREPRENEUR_ESTABLISHED;
+                         logEvent("由於創業成功，你已成為一名成功的企業家！", "good");
+                         careerSuccessFactor += 3;
+                    }
+                } else {
+                    const penalty = Math.round(currentBusinessVenture.cost * (currentBusinessVenture.failure_penalty_multiplier -1)); 
+                    if (penalty > 0) money -= penalty;
+                    decreaseHappiness(15);
+                    logEvent(`你的創業項目「${currentBusinessVenture.name}」不幸失敗了。${penalty > 0 ? `額外損失 $${penalty.toLocaleString()}` : '投入的資金也付諸東流。'}`, 'bad');
+                    lifeMilestones.push(`在 ${age} 歲時，創業項目「${currentBusinessVenture.name}」失敗了。`);
+                }
+                currentBusinessVenture = null; 
+            }
+
+            // Military Service Year Progression
+            if (inMilitaryService) {
+                militaryServiceYearsLeft--;
+                logEvent(`軍旅生涯又過了一年，剩餘役期：${militaryServiceYearsLeft}年。`, 'neutral');
+                
+                let basePay = 0;
+                if (occupation === OCCUPATIONS.CONSCRIPT_SOLDIER) {
+                    basePay = 600 + (militaryRank * 150);
+                } else if (occupation === OCCUPATIONS.PROFESSIONAL_SOLDIER) {
+                    basePay = 2000 + (militaryRank * 800);
+                }
+                money += basePay;
+                logEvent(`你領取了本年度的軍餉 $${basePay.toLocaleString()}。`, 'neutral');
+
+                if (militaryServiceYearsLeft <= 0) {
+                    const wasConscript = occupation === OCCUPATIONS.CONSCRIPT_SOLDIER;
+                    let volunteerChoice = 'decline';
+
+                    if (wasConscript) {
+                        gamePaused = true;
+                        volunteerChoice = await showChoiceModal(
+                            "役期結束",
+                            "義務役役期已滿！長官看你表現不錯，詢問你是否有意願簽下志願役，繼續為國效力？這將會成為你的正式職業，並有更好的待遇與升遷機會。",
+                            [
+                                { text: "簽下去！(成為志願役士兵，役期+4年)", value: "volunteer_4" },
+                                { text: "算了，我還是想回歸社會。", value: "decline" }
+                            ],
+                            'https://placehold.co/200x150/90EE90/000000?text=人生抉擇'
+                        );
+                    }
+
+                    if (volunteerChoice === 'volunteer_4') {
+                        const signingBonus = 5000;
+                        militaryServiceYearsLeft = 4;
+                        occupation = OCCUPATIONS.PROFESSIONAL_SOLDIER;
+                        militaryRank = Math.max(militaryRank, 2); // At least a corporal
+                        money += signingBonus;
+                        happiness += 10;
+                        careerSuccessFactor += 0.5;
+                        logEvent(`你決定簽下志願役，成為一名 ${OCCUPATIONS.PROFESSIONAL_SOLDIER}！你獲得了簽約金並晉升為 ${MILITARY_RANKS[militaryRank]}。`, "good");
+                        lifeMilestones.push(`在 ${age} 歲退伍之際，你選擇簽下志願役，晉升為 ${MILITARY_RANKS[militaryRank]}。`);
+                    } else {
+                        inMilitaryService = false;
+                        occupation = OCCUPATIONS.UNEMPLOYED;
+                        happiness += 10;
+                        logEvent(wasConscript ? "役期已滿，你光榮退伍了！重獲自由的感覺真好！" : "你的志願役役期已滿，光榮退伍。", 'good');
+                        lifeMilestones.push(`在 ${age} 歲時，光榮退伍。`);
+                        if (militarySpecialty) {
+                            logEvent(`退伍後，你帶著「${militarySpecialty === 'communications' ? '通信' : militarySpecialty === 'driver' ? '駕駛' : '醫務'}」的專長重返社會，這或許對未來找工作有幫助。`, 'good');
+                        }
+                        attemptedEvasion = false;
+                    }
+                    if (messageModalEl.classList.contains('hidden') && gamePaused) gamePaused = false;
+                } else {
+                     // Offer extension choice in the last year of a VOLUNTARY term
+                    if (occupation === OCCUPATIONS.PROFESSIONAL_SOLDIER && Math.random() < (0.15 + luck/800) && militaryServiceYearsLeft === 1) { 
+                        gamePaused = true; 
+                        const extensionChoices = [
+                            {text: "同意延役4年", value: "extend_4"},
+                            {text: "同意延役10年", value: "extend_10"},
+                            {text: "不了，我還是想回歸社會。", value: "decline_extend"}
+                        ];
+                        const extendChoice = await showChoiceModal("延役機會", "你的役期即將屆滿，長官對你的表現很滿意，希望你能繼續留營服務。你是否考慮續簽？",
+                            extensionChoices,
+                            'https://placehold.co/200x150/90EE90/000000?text=續簽？'
+                        );
+
+                        let extendedYears = 0;
+                        let signingBonus = 0;
+                        let happinessBoost = 0;
+
+                        switch(extendChoice) {
+                            case 'extend_4':
+                                extendedYears = 4; signingBonus = 4000; happinessBoost = 5;
+                                break;
+                            case 'extend_10':
+                                extendedYears = 10; signingBonus = 15000; happinessBoost = 10;
+                                break;
+                            case 'decline_extend':
+                                logEvent("你婉拒了續簽的提議，準備在役期結束後退伍。", "neutral");
+                                break;
+                            default: // Modal closed or invalid choice
+                                logEvent("你對續簽的提議猶豫了一下，決定再想想。", "neutral");
+                                break;
+                        }
+
+                        if (extendedYears > 0) {
+                            militaryServiceYearsLeft += extendedYears;
+                            money += signingBonus;
+                            happiness += happinessBoost;
+                            logEvent(`你決定續簽 ${extendedYears} 年，繼續你的軍旅生涯！`, "good");
+                            lifeMilestones.push(`在 ${age} 歲時，決定續簽 ${extendedYears} 年的志願役。`);
+                        }
+                         if (messageModalEl.classList.contains('hidden') && gamePaused) gamePaused = false;
+                    }
+                }
+            }
+
+            // Political Term Progression
+            if (POLITICAL_CAREER.includes(occupation) && TERM_LIMITS[occupation] > 0) {
+                yearsLeftInTerm--;
+                if (yearsLeftInTerm > 0) {
+                    logEvent(`你目前的任期還剩下 ${yearsLeftInTerm} 年。`, 'neutral');
+                }
+            }
+
+
+            let healthDecay = 1;
+            if (age > 50) healthDecay++;
+            if (age > 70) healthDecay++;
+            if (selectedTalent?.effect?.healthDecayReduction) {
+                healthDecay *= (1 - selectedTalent.effect.healthDecayReduction);
+            }
+            if (hasCancer) healthDecay += 5; 
+            if (!inMilitaryService) { 
+                 decreaseHealth(Math.max(0, healthDecay)); 
+            }
+
+
+            if (age >= 65 && occupation && occupation !== OCCUPATIONS.UNEMPLOYED && occupation !== OCCUPATIONS.RETIRED && !inMilitaryService) { 
+                 if(Math.random() < (0.20 + luck/1000) ) { 
+                    logEvent("年事已高，你決定正式退休，好好享受餘下的人生。", "neutral");
+                    lifeMilestones.push(`在 ${age} 歲時，從職場退休。`);
+                    occupation = OCCUPATIONS.RETIRED; 
+                    happiness += 15;
+                 }
+            }
+            if (occupation === OCCUPATIONS.RETIRED) { 
+                let retirementHappinessBoost = 0;
+                if (money > 100000 && careerSuccessFactor > 8) retirementHappinessBoost = 4;
+                else if (money > 75000 && careerSuccessFactor > 5) retirementHappinessBoost = 3;
+                else if (money > 50000) retirementHappinessBoost = 2;
+                else if (money < 15000 && age > 68) retirementHappinessBoost = -5; 
+                else if (money < 30000 && age > 65) retirementHappinessBoost = -3;
+                
+                if (retirementHappinessBoost < 0) decreaseHappiness(Math.abs(retirementHappinessBoost)); else happiness += retirementHappinessBoost;
+
+                if (retirementHappinessBoost > 1) logEvent("回顧精彩的一生與充裕的晚年，你感到非常滿足。", "good");
+                else if (retirementHappinessBoost < -2) logEvent("退休金似乎不太夠用，生活有些拮据，讓你時常擔憂。", "bad");
+                else { 
+                    const retireRand = Math.random() + luck/700;
+                    if (retireRand < 0.25) { happiness += 3; logEvent("你培養了一個新嗜好，退休生活充實不少。", "good"); }
+                    else if (retireRand < 0.45) { happiness += 2; logEvent("和老朋友們相聚聊天，回憶往事，不亦樂乎。", "good"); }
+                    else if (retireRand < 0.65 && age > 70) { happiness += 4; logEvent("兒孫承歡膝下，享受天倫之樂。", "good"); }
+                    else { logEvent("你過著平穩的退休生活。", "neutral"); }
+                }
+            }
+
+
+            if (age === 6 && (occupation === null || occupation === OCCUPATIONS.STUDENT)) { 
+                if (occupation !== OCCUPATIONS.STUDENT) { occupation = OCCUPATIONS.STUDENT; logEvent("你開始上小學了！", "neutral"); lifeMilestones.push("6歲時開始上小學。"); }}
+            else if (age === 18 && occupation === OCCUPATIONS.STUDENT && educationLevel < EDUCATION_STAGES.indexOf("高中畢業")) { logEvent("你18歲了，需要決定是否繼續升學或開始找工作。", "neutral");}
+            else if (age >= 25 && occupation === OCCUPATIONS.STUDENT && educationLevel >= EDUCATION_STAGES.indexOf("博士畢業") ) { 
+                if(occupation !== OCCUPATIONS.UNEMPLOYED) { occupation = OCCUPATIONS.UNEMPLOYED; logEvent("你完成了所有學業，現在需要找一份工作。", "neutral");}}
+            
+            if (happiness < 30) lowHappinessStreak++; else lowHappinessStreak = 0;
+
+            await handleRandomEvent(); 
+            updateAttributes(); 
+            updateActions();
+        }
+
+        async function handleRandomEvent() { 
+            let luckBoost = (luck / 500); 
+            const random = Math.random(); 
+            let eventOccurredThisYear = false; 
+            const NEWS_EVENT_CHANCE = 0.05; 
+
+            // Evasion Consequence Check
+            if (hasEvadedService && !eventOccurredThisYear && age > 25 && age < 45 && random < 0.05 && lastMajorRandomEventType !== 'evasion_caught') {
+                eventOccurredThisYear = true;
+                lastMajorRandomEventType = 'evasion_caught';
+                logEvent("你過去逃避兵役的事情被揭發了！你遭到了巨額罰款和社會的譴責。", "bad");
+                lifeMilestones.push(`在 ${age} 歲時，因逃兵役事件曝光而名譽掃地。`);
+                money -= EVASION_COST * 2;
+                social -= 25;
+                decreaseHappiness(30);
+                hasEvadedService = false;
+                await showSimpleModal("東窗事發", "你逃兵役的過往被媒體爆出，你的聲譽一落千丈，並面臨法律制裁。");
+                if (messageModalEl.classList.contains('hidden') && gamePaused) gamePaused = false;
+                return; // This is a major event.
+            }
+
+
+            // End of Political Term Event - HIGHEST PRIORITY EVENT
+            if (!eventOccurredThisYear && POLITICAL_CAREER.includes(occupation) && yearsLeftInTerm <= 0 && TERM_LIMITS[occupation] > 0) {
+                eventOccurredThisYear = true;
+                lastMajorRandomEventType = 'political_term_end';
+                gamePaused = true;
+
+                let nextPosition = null;
+                switch(occupation) {
+                    case OCCUPATIONS.CITY_REPRESENTATIVE: nextPosition = OCCUPATIONS.LOCAL_COUNCILLOR; break;
+                    case OCCUPATIONS.LOCAL_COUNCILLOR: nextPosition = OCCUPATIONS.MAYOR; break;
+                    case OCCUPATIONS.MAYOR: nextPosition = OCCUPATIONS.LEGISLATOR; break;
+                    case OCCUPATIONS.LEGISLATOR: nextPosition = OCCUPATIONS.MINISTER; break; // Becomes an appointment
+                    case OCCUPATIONS.PRESIDENT: nextPosition = null; break; // Top of the ladder
+                }
+
+                const choices = [{ text: `競選連任「${occupation}」`, value: 'reelect' }];
+                if (nextPosition && TERM_LIMITS[nextPosition] > 0) { // Only show promotion if it's an elected position
+                    choices.push({ text: `挑戰更高職位「${nextPosition}」`, value: 'promote' });
+                }
+                choices.push({ text: '卸任並離開政壇', value: 'retire' });
+                
+                const userChoice = await showChoiceModal("任期結束", `你作為「${occupation}」的任期已經結束。接下來你打算怎麼做？`, choices);
+                
+                let campaignCost = 0;
+                let success = false;
+                let newOccupation = occupation;
+                let logMsg = "";
+                let logType = "neutral";
+
+                switch (userChoice) {
+                    case 'reelect':
+                        campaignCost = (Object.values(OCCUPATIONS).indexOf(occupation) - Object.values(OCCUPATIONS).indexOf(OCCUPATIONS.CITY_REPRESENTATIVE) + 1) * 25000;
+                        if (money < campaignCost) {
+                            logMsg = `你想競選連任，但沒有足夠的競選經費($${campaignCost.toLocaleString()})。你被迫離開政壇。`;
+                            logType = 'bad';
+                            newOccupation = OCCUPATIONS.UNEMPLOYED;
+                        } else {
+                            money -= campaignCost;
+                            let successChance = 0.55 + (careerSuccessFactor * 0.02) + (social / 350) + (luck / 400);
+                            if (Math.random() < successChance) {
+                                logMsg = `恭喜！你成功連任「${occupation}」！人民再次肯定了你的表現。`;
+                                logType = 'good';
+                                yearsLeftInTerm = TERM_LIMITS[occupation];
+                                happiness += 15;
+                            } else {
+                                logMsg = `連任失敗...人民似乎想要新的改變。你離開了政壇。`;
+                                logType = 'bad';
+                                newOccupation = OCCUPATIONS.UNEMPLOYED;
+                                decreaseHappiness(20);
+                            }
+                        }
+                        break;
+                    case 'promote':
+                         switch(nextPosition) {
+                            case OCCUPATIONS.LOCAL_COUNCILLOR: campaignCost = 50000; break;
+                            case OCCUPATIONS.MAYOR: campaignCost = 300000; break;
+                            case OCCUPATIONS.LEGISLATOR: campaignCost = 250000; break;
+                            case OCCUPATIONS.PRESIDENT: campaignCost = 1000000; break;
+                        }
+                        if (money < campaignCost) {
+                             logMsg = `你想挑戰更高職位，但沒有足夠的競選經費($${campaignCost.toLocaleString()})。你被迫離開政壇。`;
+                             logType = 'bad';
+                             newOccupation = OCCUPATIONS.UNEMPLOYED;
+                        } else {
+                            money -= campaignCost;
+                            let successChance = 0.35 + (careerSuccessFactor * 0.015) + (social / 300) + (intelligence / 450) + (luck / 400);
+                             if (Math.random() < successChance) {
+                                logMsg = `挑戰成功！你當選了新的職位：「${nextPosition}」！`;
+                                logType = 'good';
+                                newOccupation = nextPosition;
+                                yearsLeftInTerm = TERM_LIMITS[newOccupation];
+                                happiness += 25;
+                                careerSuccessFactor += 2;
+                            } else {
+                                logMsg = `挑戰更高職位失敗...你的政治生涯暫時告一段落。`;
+                                logType = 'bad';
+                                newOccupation = OCCUPATIONS.UNEMPLOYED;
+                                decreaseHappiness(25);
+                            }
+                        }
+                        break;
+                    case 'retire':
+                        logMsg = "你決定在任期結束後離開政壇，回歸普通人的生活。";
+                        newOccupation = OCCUPATIONS.UNEMPLOYED;
+                        happiness += 5;
+                        break;
+                    default: // ignore or closed modal
+                        logMsg = "面對未來的選擇，你猶豫不決，最終錯過了時機，只好暫時離開政壇。";
+                        newOccupation = OCCUPATIONS.UNEMPLOYED;
+                        decreaseHappiness(5);
+                        break;
+                }
+                
+                logEvent(logMsg, logType);
+                if (occupation !== newOccupation) {
+                     lifeMilestones.push(`在 ${age} 歲時，你的政治生涯發生了轉變：${logMsg}`);
+                }
+                occupation = newOccupation;
+                yearsInCurrentJob = 0;
+
+
+                if (messageModalEl.classList.contains('hidden') && gamePaused) gamePaused = false;
+                return; // Ensure this is the only event
+            }
+
+            // Military Service Conscription Check
+            if (!inMilitaryService && !hasEvadedService && age === CONSCRIPTION_AGE && !attemptedEvasion) {
+                eventOccurredThisYear = true;
+                lastMajorRandomEventType = 'conscription_notice';
+                gamePaused = true;
+                attemptedEvasion = true; 
+
+                if (selectedFamilyBg.id === 'wealthy') {
+                    const evadeChoice = await showChoiceModal(
+                        "兵役通知",
+                        `你收到了兵役通知單！憑藉你的家世，似乎有辦法花費 $${EVASION_COST.toLocaleString()} 來「疏通一下」免除兵役。這可能對你的名聲或良心造成影響。你是否要嘗試？`,
+                        [
+                            {text: `是，花費 $${EVASION_COST.toLocaleString()} 疏通關係`, value: 'attempt_evasion'},
+                            {text: "否，履行國民義務", value: 'serve_duty'}
+                        ],
+                        'https://placehold.co/200x150/A9A9A9/FFFFFF?text=兵役通知'
+                    );
+
+                    if (evadeChoice === 'attempt_evasion') {
+                        if (money >= EVASION_COST) {
+                            money -= EVASION_COST;
+                            const evasionSuccessChance = Math.min(0.90, 0.70 + luckBoost * 0.5 + (selectedTalent?.id === 'lucky_charm' ? 0.1 : 0));
+                            if (Math.random() < evasionSuccessChance) {
+                                hasEvadedService = true;
+                                logEvent(`你成功透過「特殊管道」免除了兵役，但花費了 $${EVASION_COST.toLocaleString()}。內心似乎有些不安。`, 'neutral');
+                                lifeMilestones.push(`在 ${age} 歲時，透過特殊管道免除了兵役。`);
+                                decreaseHappiness(10); 
+                                social -= 5;
+                            } else {
+                                logEvent(`你試圖疏通關係免除兵役，但失敗了！錢白花了 ($${EVASION_COST.toLocaleString()})，還是得乖乖入伍。`, 'bad');
+                                decreaseHappiness(15);
+                                startMilitaryService(); 
+                            }
+                        } else {
+                            logEvent(`你想疏通關係免除兵役，但發現錢不夠 ($${EVASION_COST.toLocaleString()})，只好準備入伍。`, 'bad');
+                            startMilitaryService(); 
+                        }
+                    } else if (evadeChoice === 'serve_duty') {
+                        logEvent("你決定履行國民義務，光榮入伍。", 'neutral');
+                        startMilitaryService();
+                    } else { 
+                         logEvent("面對兵役通知，你選擇暫時觀望...但國家不會等你太久。", "neutral");
+                         attemptedEvasion = false; 
+                         eventOccurredThisYear = false; 
+                    }
+                } else { 
+                    logEvent("你收到了兵役通知單，準備入伍履行國民義務。", 'neutral');
+                    await showSimpleModal("兵役通知", "你收到了兵役通知單，即將開始你的軍旅生涯。", 'https://placehold.co/200x150/A9A9A9/FFFFFF?text=兵役通知');
+                    startMilitaryService();
+                }
+                if (messageModalEl.classList.contains('hidden') && gamePaused) gamePaused = false;
+                if(eventOccurredThisYear) return; 
+            }
+            
+            // NEW: Political Career Events (Mid-Term Only)
+            if (!eventOccurredThisYear && POLITICAL_CAREER.includes(occupation) && yearsLeftInTerm > 0) {
+                const politicalEventRand = Math.random();
+                // Scandal Chance (Reduced)
+                if (politicalEventRand < 0.06 - luckBoost * 0.1) { 
+                    eventOccurredThisYear = true;
+                    lastMajorRandomEventType = 'political_scandal';
+                    const scandalTypes = ["貪腐指控", "桃色緋聞", "政策跳票", "失言風波"];
+                    const scandal = scandalTypes[Math.floor(Math.random() * scandalTypes.length)];
+                    logEvent(`你被捲入了「${scandal}」，政治聲望一落千丈！`, 'bad');
+                    lifeMilestones.push(`在 ${age} 歲時，因「${scandal}」重創政治生涯。`);
+                    decreaseHappiness(40);
+                    social -= 30;
+                    if (Math.random() < 0.3) {
+                        logEvent("在巨大的壓力下，你被迫辭職下台。", 'bad');
+                        occupation = OCCUPATIONS.UNEMPLOYED;
+                    }
+                    await showSimpleModal("政治醜聞", `一則關於你的「${scandal}」新聞被爆出，你的政治生涯面臨巨大考驗！`);
+                    if (messageModalEl.classList.contains('hidden') && gamePaused) gamePaused = false;
+                    return;
+                // AI Political Scenario (Frequency Reduced)
+                } else if (politicalEventRand < 0.20 + luckBoost * 0.15) {
+                    eventOccurredThisYear = true;
+                    lastMajorRandomEventType = 'ai_political_event';
+                    gamePaused = true;
+                    showLoading("政壇風雲變幻...");
+
+                    const politicalPrompt = `我的人生模擬器角色是一位 ${age} 歲的「${occupation}」。我的屬性：健康 ${health}, 快樂 ${happiness}, 金錢 $${money.toLocaleString()}, 社交 ${social}, 智力 ${intelligence}, 運氣 ${luck}。請生成一個符合我目前職位的政治事件（繁體中文）。事件可以是需要抉擇的（is_choice_event: true），也可以是突發狀況（is_choice_event: false）。請確保事件的複雜度和影響力與我的職位相符（例如，市民代表處理鄰里糾紛，總統處理國際危機）。請提供JSON格式的回應。`;
+                    
+                    const politicalResult = await callGeminiAPI(politicalPrompt, null, politicalEventSchema);
+                    hideLoading();
+
+                    if (politicalResult && politicalResult.event_title) {
+                        if (politicalResult.is_choice_event && politicalResult.choices?.length > 0) {
+                            const choiceButtons = politicalResult.choices.map((c, index) => ({ text: c.text, value: index }));
+                            const userChoiceIndex = await showChoiceModal(politicalResult.event_title, politicalResult.event_description, choiceButtons);
+                            
+                            if (userChoiceIndex !== null && userChoiceIndex !== 'ignore') {
+                                const chosenEffect = politicalResult.choices[userChoiceIndex].effects;
+                                happiness += chosenEffect.happiness || 0;
+                                health += chosenEffect.health || 0;
+                                money += chosenEffect.money || 0;
+                                social += chosenEffect.social || 0;
+                                logEvent(`面對「${politicalResult.event_title}」，你選擇了：${politicalResult.choices[userChoiceIndex].text}`, 'expert_advice');
+                            } else {
+                                logEvent(`你選擇在「${politicalResult.event_title}」事件中保持沉默，靜觀其變。`, 'neutral');
+                            }
+                        } else {
+                            await showSimpleModal(politicalResult.event_title, politicalResult.event_description);
+                            const effects = politicalResult.direct_effects;
+                            if (effects) {
+                                happiness += effects.happiness || 0;
+                                health += effects.health || 0;
+                                money += effects.money || 0;
+                                social += effects.social || 0;
+                            }
+                            logEvent(`突發事件：「${politicalResult.event_title}」。${politicalResult.event_description}`, 'neutral');
+                        }
+                    } else {
+                        logEvent("你度過了平靜的一年，沒有特別的政治事件發生。", 'neutral');
+                    }
+                    if (messageModalEl.classList.contains('hidden') && gamePaused) gamePaused = false;
+                    return;
+                } else if (politicalEventRand < 0.45 + luckBoost * 0.2) { // Successful Policy
+                    eventOccurredThisYear = true;
+                    lastMajorRandomEventType = 'political_success';
+                    logEvent("你成功推動了一項重要法案/政策，獲得了民眾的讚賞！", 'good');
+                    happiness += 20;
+                    social += 10;
+                    careerSuccessFactor += 1.5;
+                }
+
+                // NOTE: The old random promotion logic for politicians that was here has been REMOVED.
+                // Promotions are now handled by the end-of-term event.
+            }
+
+
+            // Inherit Family Business Event
+            if (!eventOccurredThisYear && selectedFamilyBg.id === 'wealthy' && 
+                age >= 28 && age <= 45 && !inheritedFamilyBusiness && 
+                occupation !== OCCUPATIONS.FAMILY_BUSINESS_HEIR &&
+                random < (0.035 + luckBoost * 0.02) && 
+                lastMajorRandomEventType !== 'inherit_business_choice') {
+                
+                eventOccurredThisYear = true;
+                lastMajorRandomEventType = 'inherit_business_choice';
+                gamePaused = true; 
+
+                const inheritChoice = await showChoiceModal(
+                    "家族的召喚", 
+                    "你的家族長輩希望你能回來接管家族龐大的事業版圖。這是一個重大的責任，但也充滿了機遇。你是否願意繼承家業？",
+                    [
+                        {text: "是，我願意肩負起家族的期望！", value: 'inherit'},
+                        {text: "否，我想追求自己的人生道路。", value: 'decline_inheritance'}
+                    ],
+                    'https://placehold.co/200x150/F0E68C/000000?text=家族企業'
+                );
+
+                if (inheritChoice === 'inherit') {
+                    logEvent("你決定接手家族的企業，這是一個重大的責任與機遇！未來充滿了挑戰與可能。", 'good');
+                    lifeMilestones.push(`在 ${age} 歲時，決定回家繼承家族企業。`);
+                    occupation = OCCUPATIONS.FAMILY_BUSINESS_HEIR;
+                    yearsInCurrentJob = 0;
+                    money += 150000 + Math.floor(Math.random() * 250000); 
+                    happiness += 20;
+                    social += 15;
+                    careerSuccessFactor += 6; 
+                    inheritedFamilyBusiness = true; 
+                } else if (inheritChoice === 'decline_inheritance') {
+                    logEvent("你婉拒了繼承家業的提議，決定繼續追尋自己的人生目標。家族長輩對此似乎有些失望。", 'neutral');
+                    lifeMilestones.push(`在 ${age} 歲時，婉拒了繼承家業的機會。`);
+                    decreaseHappiness(8); 
+                } else { 
+                    logEvent("面對家族的期望，你選擇暫時不作決定。", "neutral");
+                }
+                if (messageModalEl.classList.contains('hidden') && gamePaused) gamePaused = false; 
+                return; 
+            }
+            
+            // International News Event
+            if (!eventOccurredThisYear && random < (NEWS_EVENT_CHANCE - luckBoost * 0.01) && lastMajorRandomEventType !== 'news_event') {
+                eventOccurredThisYear = true;
+                lastMajorRandomEventType = 'news_event';
+                gamePaused = true;
+                showLoading();
+                const newsPrompt = `我的人生模擬器角色 ${age} 歲，家境 ${selectedFamilyBg.name}，目前職業是 ${occupation || '無'}。請生成一則簡短的、虛構的國際新聞（繁體中文），包含 "news_headline" (新聞標題，約10-15字) 和 "news_summary" (新聞摘要，約20-30字)。新聞主題應參考現實世界可能發生的國際事件類型，例如：國際經濟情勢變化（如貿易戰、某區域經濟成長/衰退、重要資源價格波動）、重大科技突破（如AI新進展、太空探索發現）、地緣政治緊張（如區域衝突升溫/降溫、國際新條約/制裁）、全球環境議題（如氣候變遷協議、重大自然災害影響）、或重要的國際社會文化趨勢。請提供這則新聞對角色快樂(happiness_impact)、金錢(money_impact)、社交(social_impact)的微小影響值（都是小整數，例如-2到+2，金錢影響範圍可略大但仍保持微小，如-50至+50）。請確保新聞內容獨特且聽起來合理。`;
+                
+                const newsResult = await callGeminiAPI(newsPrompt, null, newsEventSchema);
+                hideLoading();
+
+                if (newsResult && newsResult.news_headline) {
+                    const fullNewsMessage = `📰 **${newsResult.news_headline}**\n${newsResult.news_summary}`;
+                    await showSimpleModal("國際快訊", fullNewsMessage, 'https://placehold.co/200x150/4682B4/FFFFFF?text=NEWS');
+                    
+                    let happinessChange = newsResult.happiness_impact || 0;
+                    let moneyChange = newsResult.money_impact || 0;
+                    let socialChange = newsResult.social_impact || 0;
+
+                    if (happinessChange < 0) decreaseHappiness(Math.abs(happinessChange)); else happiness += happinessChange;
+                    money += moneyChange;
+                    social += socialChange;
+                    
+                    logEvent(`國際快訊：「${newsResult.news_headline}」 ${newsResult.news_summary} (快樂 ${happinessChange > 0 ? '+' : ''}${happinessChange}, 金錢 ${moneyChange > 0 ? '+' : ''}${moneyChange}, 社交 ${socialChange > 0 ? '+' : ''}${socialChange})`, 'neutral');
+
+                } else {
+                    logEvent("你似乎錯過了一些國際新聞...", 'neutral');
+                }
+                if (messageModalEl.classList.contains('hidden') && gamePaused) gamePaused = false;
+                return; 
+            }
+
+
+            if (!hasCancer && !eventOccurredThisYear && age > 40 && random < (0.0005 + (age - 40) * 0.00005 - luckBoost * 0.5 + (developerModeActive ? devOverrides.cancerChance : 0)) && lastMajorRandomEventType !== 'cancer_diagnosis') { 
+                eventOccurredThisYear = true;
+                lastMajorRandomEventType = 'cancer_diagnosis';
+                hasCancer = true;
+                cancerYearsLeft = Math.floor(Math.random() * 4) + 2; 
+                decreaseHealth(25); decreaseHappiness(35);
+                logEvent("你感覺身體嚴重不適，檢查後確診罹患了癌症...", 'bad');
+                lifeMilestones.push(`在 ${age} 歲時，不幸被診斷出癌症。`);
+                const treatChoice = await showChoiceModal("重大惡耗", `醫生診斷你得了癌症，預計壽命剩下 ${cancerYearsLeft} 年。是否要花費 $${cancerTreatmentCost.toLocaleString()} 進行治療？治療有機會痊癒，但也可能失敗。`,
+                    [ {text: `是，花費 $${cancerTreatmentCost.toLocaleString()} 治療`, value: 'treat_cancer'}, {text: '否，放棄治療', value: 'ignore_cancer'} ],
+                    'https://placehold.co/200x150/FF6347/FFFFFF?text=癌症警訊' 
+                );
+                if (treatChoice === 'treat_cancer') {
+                    if (money >= cancerTreatmentCost) {
+                        money -= cancerTreatmentCost;
+                        const treatmentSuccess = Math.random() < (0.55 + luckBoost * 1.5 - (selectedFamilyBg.id === 'poor' ? 0.15 : 0) + (intelligence / 1000) ); 
+                        if (treatmentSuccess) {
+                            hasCancer = false; health += 15; happiness += 25;
+                            logEvent("經過艱辛的治療，你的癌症奇蹟般地痊癒了！你對生命有了新的體悟。", 'good');
+                            lifeMilestones.push(`同年，你勇敢接受治療並奇蹟般地戰勝了癌症。`);
+                        } else {
+                            decreaseHealth(20); decreaseHappiness(15);
+                            logEvent("治療失敗了，你的病情沒有好轉，還花了一大筆錢。", 'bad');
+                            lifeMilestones.push(`同年，你接受了治療，但不幸失敗了。`);
+                        }
+                    } else { logEvent("你想治療癌症，但沒有足夠的錢...", 'bad'); }
+                } else { logEvent("你決定放棄治療癌症，順其自然。", 'neutral'); lifeMilestones.push(`你選擇放棄治療，平靜面對。`); }
+                 if (messageModalEl.classList.contains('hidden') && gamePaused) gamePaused = false;
+            }
+            if (hasCancer && !eventOccurredThisYear) { 
+                cancerYearsLeft--; decreaseHealth(10); decreaseHappiness(7);
+                logEvent(`癌症持續折磨著你，感覺越來越虛弱。剩餘壽命粗估：${cancerYearsLeft}年。`, 'bad');
+                if (cancerYearsLeft <= 0) health = 0; 
+                eventOccurredThisYear = true; 
+            }
+            
+            if (!eventOccurredThisYear && age > 15 && random < (0.0012 - luckBoost * 0.8 + (selectedTalent?.id === 'robust_physique' ? -0.0008 : 0) + (developerModeActive ? devOverrides.fatalAccidentChance : 0)) && lastMajorRandomEventType !== 'fatal_accident') { 
+                eventOccurredThisYear = true; lastMajorRandomEventType = 'fatal_accident';
+                const accidentTypes = ["一場嚴重車禍", "工地意外", "遭遇搶劫抵抗時受重傷", "不幸的醫療事故", "爬山時失足墜落", "用餐時噎到", "家中發生火災", "無辜捲入街頭鬥毆", "游泳時溺水", "觸電意外"];
+                const accident = accidentTypes[Math.floor(Math.random() * accidentTypes.length)];
+                health = 0; 
+                logEvent(`${accident}奪走了你的生命...`, 'bad');
+                lifeMilestones.push(`在 ${age} 歲時，因${accident}而驟然離世。`);
+                await showSimpleModal("悲劇發生", `${accident}讓你的人生戛然而止。`, 'https://placehold.co/200x150/000000/FFFFFF?text=意外');
+                 if (messageModalEl.classList.contains('hidden') && gamePaused) gamePaused = false;
+                return; 
+            }
+            
+            if (!eventOccurredThisYear && age > 30 && random < (0.015 - luckBoost * 0.5) && lastMajorRandomEventType !== 'severe_illness') { 
+                eventOccurredThisYear = true; lastMajorRandomEventType = 'severe_illness';
+                const healthHit = Math.floor(Math.random() * 40) + 25; 
+                decreaseHealth(healthHit); decreaseHappiness(25);
+                money -= Math.floor(Math.random() * 10000 + 3000); 
+                logEvent(`你突然染上了一種棘手的嚴重疾病，健康大幅下降 (健康-${healthHit})，還花了不少醫療費。`, 'bad');
+                lifeMilestones.push(`在 ${age} 歲時，生了一場大病，嚴重影響了健康。`);
+                await showSimpleModal("健康危機", "一場嚴重的疾病讓你元氣大傷，需要好好調養。", 'https://placehold.co/200x150/FFD700/000000?text=生病');
+                 if (messageModalEl.classList.contains('hidden') && gamePaused) gamePaused = false;
+            }
+            
+            else if (!eventOccurredThisYear && selectedFamilyBg && Math.random() < 0.15 && lastMajorRandomEventType !== 'family_event') { 
+                eventOccurredThisYear = true; lastMajorRandomEventType = 'family_event';
+                if (selectedFamilyBg.id === 'poor') {
+                    if (Math.random() < (0.6 - luckBoost*0.3) ) { 
+                        const debt = Math.floor(Math.random() * (300 + age * 5)) + (100 + age * 3) ; 
+                        money -= debt; decreaseHappiness(10 + Math.floor( (selectedFamilyBg.effect.stressFactor || 0) * 25) );
+                        logEvent(`家裡經濟出現嚴重困難，你不得不拿出 ${debt.toLocaleString()} 元，壓力巨大。`, 'bad');
+                    } else {
+                        happiness += 6; intelligence +=1;
+                        logEvent("雖然家境清寒，但家人間的緊密聯繫讓你感到溫暖，也更懂得人情世故。", 'good');
+                    }
+                } else if (selectedFamilyBg.id === 'wealthy') {
+                    if (Math.random() < (0.5 + (selectedFamilyBg.effect.opportunityFactor || 0) + luckBoost*0.4 ) ) {
+                        const gift = Math.floor(Math.random() * 8000) + 2000 + Math.floor(age * 100); 
+                        money += gift; happiness += 12;
+                        logEvent(`你的富有家庭又給了你一筆 ${gift.toLocaleString()} 元的資助，生活無憂！`, 'good');
+                    } else if (Math.random() < 0.25) {
+                        decreaseHappiness(7); decreaseHealth(1);
+                        logEvent("家族內部的一些紛爭讓你感到心煩意亂。", 'bad');
+                    }
+                } else if (selectedFamilyBg.id === 'well_off' && Math.random() < 0.35) {
+                     const helpOrBurden = Math.random();
+                     if (helpOrBurden < (0.7 + luckBoost*0.2) ) {
+                        const smallHelp = Math.floor(Math.random() * 1500) + 500;
+                        money += smallHelp; happiness += 6;
+                        logEvent(`家人給了你一些財務上的幫助 ($${smallHelp.toLocaleString()})，讓你手頭寬裕不少。`, 'good');
+                     } else {
+                        const smallBurden = Math.floor(Math.random() * 800) + 200;
+                        money -= smallBurden; decreaseHappiness(4);
+                        logEvent(`家裡有些額外開銷，你需要分擔一部分 ($${smallBurden.toLocaleString()})。`, 'bad');
+                     }
+                }
+            }
+            else if (!eventOccurredThisYear && occupation === OCCUPATIONS.STUDENT && Math.random() < 0.20 && lastMajorRandomEventType !== 'education_event') { 
+                eventOccurredThisYear = true; lastMajorRandomEventType = 'education_event';
+                const currentEduStageIndex = educationLevel;
+                if (currentEduStageIndex <= EDUCATION_STAGES.indexOf("中學畢業")) { 
+                    if (Math.random() < (0.25 - (appearance / 600) + (selectedFamilyBg.id === 'poor' ? 0.08 : 0) - luckBoost*0.3 ) ) { 
+                        decreaseHappiness(12); decreaseHealth(3);
+                        logEvent("你在學校被同學欺負了，身心俱疲。", 'bad');
+                    } else if (Math.random() < (0.25 + (intelligence / 350) + luckBoost*0.2) ) {
+                        happiness += 10; 
+                        logEvent("你遇到一位非常好的老師，他對你的未來產生了正面影響。", 'good');
+                    } else if (Math.random() < (0.15 + luckBoost*0.15)) {
+                        happiness += 5;
+                        logEvent("你在校刊上發表了一篇文章，獲得好評。", "good");
+                    }
+                     else {
+                        logEvent("學校生活平淡無奇，日復一日。", 'neutral');
+                    }
+                } else if (currentEduStageIndex <= EDUCATION_STAGES.indexOf("專科畢業")) { 
+                     if (Math.random() < (0.2 - luckBoost*0.2)) {
+                        decreaseHappiness(7); money -= Math.floor(Math.random()*150 + 80);
+                        logEvent("一次重要的考試失利，讓你心情低落，還可能需要重修或補習。", 'bad');
+                     } else if (Math.random() < (0.25 + luckBoost*0.25)) {
+                        happiness += 9; intelligence += (Math.random() < 0.3 ? 1 : 0);
+                        logEvent("你參與了一項校際學術競賽並獲得優異名次，自信大增！", 'good');
+                     } else if (Math.random() < (0.15 - luckBoost*0.1)) {
+                        decreaseHappiness(5);
+                        logEvent("你和好朋友因為一點小事吵架了，心情不太好。", "bad");
+                     }
+                     else {
+                        logEvent("課業壓力有點大，但你還能應付。", 'neutral');
+                     }
+                } else if (currentEduStageIndex <= EDUCATION_STAGES.indexOf("大學畢業")) { 
+                    if (Math.random() < (0.3 + luckBoost*0.2)) {
+                        happiness += 7; money -= Math.floor(Math.random()*300 + 100); appearance += (Math.random() < 0.2 ? 1:0);
+                        logEvent("你積極參與社團活動，認識了許多志同道合的朋友，視野也開闊了。", 'good');
+                    } else if (Math.random() < (0.15 - luckBoost*0.1)) {
+                        decreaseHealth(6); decreaseHappiness(4);
+                        logEvent("為了準備期末報告和考試，你連續熬夜苦讀，感覺身體快被掏空。", 'bad');
+                    } else if (Math.random() < (0.1 + luckBoost*0.15)) {
+                        money += Math.floor(Math.random() * 300) + 100;
+                        logEvent("你找到了一份不錯的短期兼職，賺了點零用錢。", "good");
+                    }
+                     else {
+                        logEvent("大學生活多姿多彩，但也充滿挑戰。", 'neutral');
+                    }
+                } else if (currentEduStageIndex <= EDUCATION_STAGES.indexOf("博士畢業")) { 
+                    if (Math.random() < (0.25 + luckBoost*0.3)) {
+                        money += Math.floor(Math.random() * 1500 + 800); happiness += 7; intelligence += (Math.random() < 0.4 ? 1:0);
+                        logEvent("你的研究項目取得了重要進展，獲得了一筆研究獎金！", 'good');
+                    } else if (Math.random() < (0.2 - luckBoost*0.15)) {
+                        decreaseHappiness(8); decreaseHealth(4);
+                        logEvent("學術研究的壓力讓你喘不過氣，開始懷疑人生。", 'bad');
+                    } else if (Math.random() < (0.15 + luckBoost*0.2)) {
+                        happiness += 10;
+                        logEvent("你的論文被知名期刊接受了，學術聲望大增！", "good");
+                    }
+                     else {
+                        logEvent("在學術的象牙塔裡，你努力探索知識的邊界。", 'neutral');
+                    }
+                }
+            }
+            else if (!eventOccurredThisYear && random < (0.15 + luckBoost) && lastMajorRandomEventType !== 'found_money') { 
+                const amount = Math.floor(Math.random() * 600) + 100 + Math.floor(money * luckBoost * 0.15); 
+                money += amount; happiness += 7;
+                logEvent(`你意外撿到 $${amount.toLocaleString()}！真是幸運的一天！`, 'good');
+                lastMajorRandomEventType = 'found_money'; eventOccurredThisYear = true;
+            } 
+            else if (!eventOccurredThisYear && random < (0.25 + luckBoost * 1.5 + appearance * 0.0008) && lastMajorRandomEventType !== 'small_joy') { 
+                happiness += 12; logEvent("今天發生了一些意想不到的小確幸，讓你心情愉悅！", 'good');
+                lastMajorRandomEventType = 'small_joy'; eventOccurredThisYear = true;
+            } 
+            else if (!eventOccurredThisYear && random < (0.30 - luckBoost * 1.2 - intelligence * 0.0003) && money > 0 && lastMajorRandomEventType !== 'lost_item') { 
+                const amount = Math.floor(Math.random() * (money * 0.12)) + 20; 
+                const actualLoss = Math.min(money, amount); 
+                money -= actualLoss; decreaseHappiness(7);
+                logEvent(`你不小心遺失了 $${actualLoss.toLocaleString()}，真倒楣。`, 'bad');
+                lastMajorRandomEventType = 'lost_item'; eventOccurredThisYear = true;
+            }
+
+
+            if (age === 18) { logEvent("你成年了！人生開啟新的篇章。", 'neutral'); await showSimpleModal("重要里程碑", "恭喜你已成年！現在你可以獨立做出更多決定。", 'https://placehold.co/200x150/87CEFA/FFFFFF?text=18歲'); if (messageModalEl.classList.contains('hidden') && gamePaused) gamePaused = false;}
+            if (age === 30 && occupation !== OCCUPATIONS.HIGH_LEVEL && occupation !== OCCUPATIONS.PROFESSOR) { logEvent("三十而立，你開始思考人生的下一個目標。", 'neutral');}
+            if (age === 50) { logEvent("五十知天命，歲月不饒人，健康變得更重要。", 'neutral'); await showSimpleModal("人生中點", "年過半百，你可能會更關注健康和家庭。", 'https://placehold.co/200x150/D2B48C/FFFFFF?text=50歲'); if (messageModalEl.classList.contains('hidden') && gamePaused) gamePaused = false;}
+            
+            if (!eventOccurredThisYear && consecutiveRestCount < 2 && lastMajorRandomEventType !== 'inherit_business_choice' && lastMajorRandomEventType !== 'news_event' && lastMajorRandomEventType !== 'conscription_notice') { 
+                lastMajorRandomEventType = null;
+            }
+        }
+
+        function startMilitaryService() {
+            inMilitaryService = true;
+            militaryServiceYearsLeft = MILITARY_SERVICE_DURATION;
+            occupation = OCCUPATIONS.CONSCRIPT_SOLDIER;
+            militaryRank = 0;
+            promotionPoints = 0;
+            militarySpecialty = null;
+            decreaseHappiness(15); 
+            health += 5; 
+            logEvent("你已正式入伍，開始了為期 " + MILITARY_SERVICE_DURATION + " 年的軍旅生涯。", 'neutral');
+            lifeMilestones.push(`在 ${age} 歲時，應徵入伍。`);
+            updateActions(); 
+        }
+
+        function checkGameOver() {
+            if (gameOver) return;
+            let reason = "";
+            if (health <= 0) { 
+                reason = hasCancer ? "你的癌症最終奪走了你的生命。" : "你的健康耗盡，不幸離世。";
+                gameOver = true; 
+            } else if (age >= 100) {
+                reason = "你活到了 100 歲高齡，安詳地走完了人生旅程。恭喜！"; 
+                gameOver = true;
+                gameOverTitleEl.textContent = "壽終正寢"; 
+                gameOverTitleEl.classList.remove('text-red-600'); 
+                gameOverTitleEl.classList.add('text-green-600');
+            }
+            if (gameOver) {
+                lifeMilestones.push(`在 ${age} 歲時，走到了生命的盡頭。`);
+                gameOverMessageEl.textContent = `最終年齡：${age}歲。家境：${selectedFamilyBg.name}。學歷：${EDUCATION_STAGES[educationLevel]}。職業：${occupation || '無'}。財富：$${money.toLocaleString()}。智力：${intelligence}。顏值：${appearance}。運氣：${luck}。天賦：${selectedTalent.name}。 ${reason}`;
+                gameOverScreenEl.classList.remove('hidden'); document.getElementById('gameArea').classList.add('hidden');
+            }
+        }
+
+        async function generateMemoir() {
+            memoirModalEl.classList.remove('hidden');
+
+            // Set loading states for all parts of the new layout
+            memoirStoryEl.innerHTML = `<h4 class="text-xl font-semibold mb-3 text-indigo-600 border-b pb-2">我的故事</h4><p class="text-slate-500 italic">正在為您的人生撰寫回憶錄，請稍候...</p>`;
+            memoirOverviewEl.innerHTML = `<p class="text-slate-500 italic">正在整理您的人生數據...</p>`;
+            memoirMilestonesEl.innerHTML = `<li class="text-slate-500 italic">正在回顧您的人生旅程...</li>`;
+            
+            // Populate the overview and milestones immediately
+            memoirOverviewEl.innerHTML = `
+                <div class="grid grid-cols-2 gap-x-2 gap-y-1">
+                    <strong class="text-slate-500">最終年齡:</strong> <span>${age} 歲</span>
+                    <strong class="text-slate-500">最終學歷:</strong> <span>${EDUCATION_STAGES[educationLevel]}</span>
+                    <strong class="text-slate-500">最終職業:</strong> <span>${occupation || '無'}</span>
+                    <strong class="text-slate-500">最終財富:</strong> <span>$${money.toLocaleString()}</span>
+                    <strong class="col-span-2 text-slate-500">天賦背景:</strong> 
+                    <span class="col-span-2">以「${selectedTalent.name}」天賦誕生於「${selectedFamilyBg.name}」家庭</span>
+                </div>
+            `;
+            memoirMilestonesEl.innerHTML = lifeMilestones.map(m => `<li class="border-l-2 border-cyan-300 pl-2 py-1">${m}</li>`).join('');
+
+
+            const lifeSummary = `
+                - **出生背景**: 天賦為「${selectedTalent.name}」，出身於「${selectedFamilyBg.name}」的家庭。
+                - **初始屬性**: 智力 ${intelligence}, 顏值 ${appearance}, 運氣 ${luck}。
+                - **最終狀態**: 享年 ${age} 歲，學歷達到 ${EDUCATION_STAGES[educationLevel]}，最終職業為「${occupation || '無'}」，累積財富 $${money.toLocaleString()}。
+                - **人生大事記**: \n${lifeMilestones.join('\n')}
+            `;
+
+            const prompt = `請你扮演一位傳記作家，根據以下的人生數據摘要，用生動、感性的筆觸，以繁體中文撰寫一篇約200-300字的短篇人生回憶錄。請將數據串聯成一個有起承轉合的流暢故事，而不僅僅是條列數據。在結尾時，請根據角色的最終財富、職業、快樂與健康狀況，給予一個總結性的評價，例如這是一個怎樣的人生（例如：平凡而幸福、充滿挑戰但最終成功、英年早逝的遺憾等等）。\n\n${lifeSummary}`;
+            
+            showLoading("正在生成您的人生回憶錄...");
+            const memoirText = await callGeminiAPI(prompt, generateMemoirButtonEl);
+            hideLoading();
+
+            if (memoirText) {
+                memoirStoryEl.innerHTML = `<h4 class="text-xl font-semibold mb-3 text-indigo-600 border-b pb-2">我的故事</h4><p>${memoirText}</p>`;
+            } else {
+                memoirStoryEl.innerHTML = `<h4 class="text-xl font-semibold mb-3 text-indigo-600 border-b pb-2">我的故事</h4><p>抱歉，撰寫回憶錄時發生錯誤，或許您的人生太過傳奇，難以用言語描述。</p>`;
+            }
+        }
+
+        generateMemoirButtonEl.addEventListener('click', generateMemoir);
+        closeMemoirButtonEl.addEventListener('click', () => memoirModalEl.classList.add('hidden'));
+
+        restartButtonEl.addEventListener('click', () => {
+            gameOverScreenEl.classList.add('hidden'); 
+            mainGameContainerEl.classList.add('hidden');
+            startMenuEl.classList.remove('hidden'); 
+            
+            // Reset and hide developer mode stuff
+            developerModeActive = false;
+            godModeActive = false;
+            developerSettingsEl.classList.add('hidden');
+            devGodModeToggleEl.checked = false;
+            devMoneyInputEl.value = '10000';
+            devAgeInputEl.value = '0';
+            if(devEducationSelectEl) devEducationSelectEl.value = '0';
+            devHealthInputEl.value = '100';
+            devHappinessInputEl.value = '80';
+            devSocialInputEl.value = '50';
+            devFatalAccidentChanceEl.value = '0';
+            devCancerChanceEl.value = '0';
+            devPromotionChanceEl.value = '0';
+            devInvestmentChanceEl.value = '0';
+            
+            intelligenceSliderEl.value = 50;
+            intelligenceValueDisplayEl.textContent = "50";
+            appearanceSliderEl.value = 50;
+            appearanceValueDisplayEl.textContent = "50";
+            luckSliderEl.value = 50; 
+            luckValueDisplayEl.textContent = "50"; 
+            populateTalents(); 
+            populateFamilyBackgrounds(); 
+        });
+        
+        // --- Developer Mode Logic ---
+        devModeTriggerEl.addEventListener('click', () => {
+            devPasswordModalEl.classList.remove('hidden');
+            devPasswordInputEl.focus();
+        });
+
+        cancelDevModeButtonEl.addEventListener('click', () => {
+            devPasswordModalEl.classList.add('hidden');
+            devPasswordInputEl.value = '';
+            devPasswordErrorEl.textContent = '';
+        });
+        
+        devPasswordInputEl.addEventListener('keyup', (event) => {
+            if (event.key === 'Enter') {
+                submitDevPasswordButtonEl.click();
+            }
+        });
+
+        submitDevPasswordButtonEl.addEventListener('click', () => {
+            if (devPasswordInputEl.value === 'Admin') {
+                developerModeActive = true;
+                developerSettingsEl.classList.remove('hidden');
+                devPasswordModalEl.classList.add('hidden');
+                devPasswordInputEl.value = '';
+                devPasswordErrorEl.textContent = '';
+                populateDevEducationSelect();
+                showSimpleModal("成功", "開發者模式已啟用！");
+            } else {
+                devPasswordErrorEl.textContent = '密碼錯誤！';
+                devPasswordInputEl.value = '';
+            }
+        });
+        
+        // Initial Setup
+        populateTalents();
+        populateFamilyBackgrounds();
+        startMenuEl.classList.remove('hidden'); 
+        mainGameContainerEl.classList.add('hidden'); 
+
+    </script>
+
+</body>
+</html>
+
+
+
+
+
+
+
+
